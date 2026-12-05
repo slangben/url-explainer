@@ -1,0 +1,51 @@
+# URL Explainer
+
+A web service for annotating the parts of a URL and sharing the annotated URL as a link with a rich preview image. Maintained by an autonomous AI system.
+
+## Sharing
+
+**Share link**:
+A link that carries a URL and its annotations entirely within itself, opening a read-only page with a rich preview image.
+_Avoid_: short link, permalink
+
+**Share link format**:
+One version of how a Share link encodes its contents. Several formats can be live at once.
+_Avoid_: version, encoding
+
+**Retired format**:
+A Share link format no longer fully supported; its links still open but show only what can be recovered, with an explanation.
+_Avoid_: deprecated, legacy, expired
+
+## Autonomous maintenance
+
+**Autonomy system**:
+The set of agent loops, gates and reporting that keeps URL Explainer working and improving without a human in the loop.
+_Avoid_: AI operator, bot, automation
+
+**Failure signal**:
+Objective evidence that something is broken: a failing test, a production error, or a security advisory.
+_Avoid_: alert, issue, bug report
+
+**Gate**:
+An automated check a change must pass before the Autonomy system may merge it, such as the e2e suite or the coverage threshold.
+_Avoid_: guard, check, guardrail
+
+**Self-fixing**:
+A change made by the Autonomy system in response to a Failure signal, done when that signal clears.
+_Avoid_: auto-repair, healing
+
+**Self-improving**:
+A change made by the Autonomy system without a Failure signal, justified by evidence; includes improving the Autonomy system's own instructions, checks and standards.
+_Avoid_: auto-enhancement, optimisation
+
+**Ask**:
+A request from the Autonomy system to the owner for something it cannot or may not do itself: spending money, adding a service or credential, changing infrastructure (such as adding a database or user accounts), or changing product direction. The only thing that blocks on the owner.
+_Avoid_: request, approval, proposal
+
+**Idea**:
+A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it within a week. Refactors, coverage and dependency updates are not Ideas.
+_Avoid_: suggestion, proposal
+
+**Weekly report**:
+The Autonomy system's weekly summary to the owner of what changed, what it learned, and its open Asks and Ideas.
+_Avoid_: digest, status update
