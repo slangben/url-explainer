@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { decodeUrl } from "@/app/lib/encoding";
+import { decodeShareLinkPayload } from "@/app/lib/share-link";
 import { parseUrl } from "@/app/lib/url-parser";
 import { getSegmentColorHex, sortSegments } from "@/app/lib/segment-colors";
 import { colorizeUrl } from "@/app/lib/colorize-url";
@@ -12,7 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ data: string }> }
 ) {
   const { data } = await params;
-  const url = decodeUrl(decodeURIComponent(data));
+  const url = decodeShareLinkPayload(data);
   const breakdown = url ? { originalUrl: url, segments: parseUrl(url) } : null;
 
   if (!breakdown) {

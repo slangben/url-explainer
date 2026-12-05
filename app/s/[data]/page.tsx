@@ -1,8 +1,7 @@
 import { Metadata } from "next";
 import CopyButton from "./CopyButton";
-import { decodeUrl } from "../../lib/encoding";
-import { parseUrl } from "../../lib/url-parser";
 import { UrlSegment } from "../../lib/types";
+import { decodeShareLink } from "../../lib/share-link";
 import { getSegmentColor, getSegmentColorHex, sortSegments } from "../../lib/segment-colors";
 import { colorizeUrl } from "../../lib/colorize-url";
 
@@ -10,27 +9,9 @@ type Props = {
   params: Promise<{ data: string }>;
 };
 
-function decodeBreakdown(data: string) {
-  const decoded = decodeUrl(decodeURIComponent(data));
-  if (!decoded) return null;
-
-  // New format (v2): JSON with segments preserving descriptions
-  try {
-    const parsed = JSON.parse(decoded);
-    if (parsed.v === 2 && parsed.url && Array.isArray(parsed.segments)) {
-      return { originalUrl: parsed.url as string, segments: parsed.segments as UrlSegment[] };
-    }
-  } catch {
-    // fall through to legacy format
-  }
-
-  // Legacy format: plain URL
-  return { originalUrl: decoded, segments: parseUrl(decoded) };
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { data } = await params;
-  const breakdown = decodeBreakdown(data);
+  const breakdown = decodeShareLink(data);
   const title = breakdown
     ? `URL Explained: ${breakdown.originalUrl}`
     : "URL Explainer";
@@ -111,7 +92,7 @@ function SegmentCard({ segment, allSegments }: { segment: UrlSegment; allSegment
 
 export default async function SharePage({ params }: Props) {
   const { data } = await params;
-  const breakdown = decodeBreakdown(data);
+  const breakdown = decodeShareLink(data);
 
   if (!breakdown) {
     return (
