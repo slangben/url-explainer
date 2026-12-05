@@ -63,8 +63,16 @@ A request from the Autonomy system to the owner for something it cannot or may n
 _Avoid_: request, approval, proposal
 
 **Idea**:
-A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it before the next Improve run. Refactors, coverage, dependency updates and Design changes are not Ideas.
+A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it before the next Improve run. An Idea stays within the current purpose (annotating and sharing URLs); a new purpose, new audience, accounts, monetisation or removing a feature is product direction, and so an Ask. Refactors, coverage, dependency updates, technical SEO and Design changes are not Ideas.
 _Avoid_: suggestion, proposal
+
+**Request**:
+An issue the owner opens for the Autonomy system: already-approved work that skips the veto and goes first in the next run, unless it crosses an Ask line.
+_Avoid_: ticket, feature request, suggestion
+
+**North Star**:
+The one measure Self-improving work aims to grow: weekly visitors to URL Explainer.
+_Avoid_: KPI, goal, target
 
 **Improve run**:
 The Autonomy system's weekly run of Self-improving work, the day before the Weekly report.
