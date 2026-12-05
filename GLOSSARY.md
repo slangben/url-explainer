@@ -16,6 +16,10 @@ _Avoid_: version, encoding
 A Share link format no longer fully supported; its links still open but show only what can be recovered, with an explanation.
 _Avoid_: deprecated, legacy, expired
 
+**Hit**:
+A request for a share page or its preview image, counted by Share link format; zero Hits for long enough lets a format become a Retired format.
+_Avoid_: visit, pageview, view
+
 **Export key**:
 A pasteable string that carries Library items or folders entirely within itself, used to move them into another browser. Issued Export keys keep importing, like Share links.
 _Avoid_: bundle, transfer code, export string
