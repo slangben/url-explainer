@@ -1,31 +1,33 @@
-// This file configures the initialization of Sentry on the client.
-// The added config here will be used whenever a users loads a page in their browser.
-// https://docs.sentry.io/platforms/javascript/guides/nextjs/
+// Sentry in the browser. https://docs.sentry.io/platforms/javascript/guides/nextjs/
+//
+// Privacy: no personal data, no share data (see sentry-scrub), and session
+// replay only when an error happens, with all text and media masked.
 
 import * as Sentry from "@sentry/nextjs";
+import { scrubShareData, scrubShareDataInPlace, sentryPrivacyOptions } from "./app/lib/sentry-scrub";
 
 Sentry.init({
   dsn: "https://f17878758d9602610ea151feb27b3e9e@o4511082885480448.ingest.de.sentry.io/4511082887446608",
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
+  integrations: [
+    Sentry.replayIntegration({
+      maskAllText: true,
+      blockAllMedia: true,
+      beforeAddRecordingEvent: (event) => scrubShareData(event),
+    }),
+  ],
 
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
-  // Enable logs to be sent to Sentry
   enableLogs: true,
 
-  // Define how likely Replay events are sampled.
-  // This sets the sample rate to be 10%. You may want this to be 100% while
-  // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
-
-  // Define how likely Replay events are sampled when an error occurs.
+  // Replay is recorded only for sessions with an error, never otherwise.
+  replaysSessionSampleRate: 0,
   replaysOnErrorSampleRate: 1.0,
 
-  // Enable sending user PII (Personally Identifiable Information)
-  // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
-  sendDefaultPii: true,
+  ...sentryPrivacyOptions,
 });
+
+// Replay events skip beforeSend; this hook sees them (and every other event).
+Sentry.getClient()?.on("postprocessEvent", (event) => scrubShareDataInPlace(event));
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

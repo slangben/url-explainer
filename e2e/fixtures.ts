@@ -9,21 +9,53 @@ import { Beacon, beaconViolation, parseBeacon } from "./analytics-gate";
 // - GoatCounter's count.js is served from a pinned copy, and every beacon is
 //   recorded instead of sent. After each test, every beacon must pass the
 //   analytics Gate (registered paths and events, no share data).
-// - Sentry is blocked.
+// - Sentry envelopes sent through the tunnel route are recorded instead of
+//   sent; direct requests to sentry.io are blocked.
 
 const COUNT_JS = readFileSync(join(__dirname, "vendor", "goatcounter-count.js"), "utf8");
 
-const SENTRY = [
-  /\/monitoring(\?|$)/, // Sentry tunnel route
-  /^https?:\/\/[^/]+\.sentry\.io\//, // Sentry direct
-];
+const SENTRY_TUNNEL = /^https?:\/\/[^/]+\/monitoring(\?|$)/;
+const SENTRY_DIRECT = /^https?:\/\/[^/]+\.sentry\.io\//;
 
-export const test = base.extend<{ beacons: Beacon[] }>({
+/** A Sentry envelope as sent by the browser SDK through the tunnel route. */
+export interface SentryEnvelope {
+  /** The envelope's items (header + payload), JSON-parsed where possible. */
+  items: { type: string; payload: unknown }[];
+  /** The whole body as text, for "contains" checks. Binary items are mangled. */
+  raw: string;
+}
+
+function parseEnvelope(body: Buffer): SentryEnvelope {
+  const raw = body.toString("utf8");
+  const lines = raw.split("\n");
+  const items: SentryEnvelope["items"] = [];
+  for (let i = 1; i + 1 < lines.length; i += 2) {
+    try {
+      const header = JSON.parse(lines[i]);
+      let payload: unknown = lines[i + 1];
+      try {
+        payload = JSON.parse(lines[i + 1]);
+      } catch {
+        // binary payload, e.g. a compressed replay recording
+      }
+      items.push({ type: header.type, payload });
+    } catch {
+      break;
+    }
+  }
+  return { items, raw };
+}
+
+export const test = base.extend<{ beacons: Beacon[]; sentry: SentryEnvelope[] }>({
   beacons: async ({}, provide) => {
     await provide([]);
   },
 
-  page: async ({ page, beacons }, provide) => {
+  sentry: async ({}, provide) => {
+    await provide([]);
+  },
+
+  page: async ({ page, beacons, sentry }, provide) => {
     // count.js refuses to count on localhost unless told otherwise.
     await page.addInitScript(() => {
       (window as unknown as { goatcounter: object }).goatcounter = { allow_local: true };
@@ -35,10 +67,11 @@ export const test = base.extend<{ beacons: Beacon[] }>({
       beacons.push(parseBeacon(route.request().url()));
       return route.fulfill({ status: 204 });
     });
-    await page.route(
-      (url) => SENTRY.some((re) => re.test(url.href)),
-      (route) => route.abort("blockedbyclient"),
-    );
+    await page.route(SENTRY_TUNNEL, (route) => {
+      sentry.push(parseEnvelope(route.request().postDataBuffer() ?? Buffer.alloc(0)));
+      return route.fulfill({ status: 200, body: "{}" });
+    });
+    await page.route(SENTRY_DIRECT, (route) => route.abort("blockedbyclient"));
 
     await provide(page);
 

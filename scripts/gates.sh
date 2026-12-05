@@ -3,7 +3,7 @@
 # Used by the owner and by the Autonomy system. Stops at the first failure.
 #
 #   1. lint        eslint, zero warnings
-#   2. typecheck   tsc --noEmit
+#   2. typecheck   next typegen + tsc --noEmit
 #   3. build       next build (production)
 #   4. e2e         Playwright against `next start`, browser in the pinned image
 set -euo pipefail
@@ -26,6 +26,8 @@ step "lint"
 npx eslint --max-warnings 0
 
 step "typecheck"
+# Regenerate Next's route types first, so deleted routes can't leave stale ones.
+npx next typegen >/dev/null
 npx tsc --noEmit
 
 step "build"
