@@ -59,12 +59,20 @@ A change made by the Autonomy system without a Failure signal, justified by evid
 _Avoid_: auto-enhancement, optimisation
 
 **Ask**:
-A request from the Autonomy system to the owner for something it cannot or may not do itself: spending money, adding a service or credential, changing infrastructure (such as adding a database or user accounts), weakening a Gate, retiring a format, or changing product direction. A Design change is not a change of product direction. The only thing that blocks on the owner.
+A request from the Autonomy system to the owner for something it cannot or may not do itself: spending money, adding a service or credential, changing infrastructure (such as adding a database or user accounts), weakening a Gate, changing an Owner rule, retiring a format, or changing product direction. A Design change is not a change of product direction. The only thing that blocks on the owner.
 _Avoid_: request, approval, proposal
 
 **Idea**:
 A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it before the next Improve run. An Idea stays within the current purpose (annotating and sharing URLs); a new purpose, new audience, accounts, monetisation or removing a feature is product direction, and so an Ask. Refactors, coverage, dependency updates, technical SEO and Design changes are not Ideas.
 _Avoid_: suggestion, proposal
+
+**Owner rule**:
+A standing rule written by the owner that the Autonomy system may follow but never change on its own.
+_Avoid_: policy, constraint, guideline
+
+**Retro run**:
+The Autonomy system's weekly look back at its own runs, after the Improve run, which changes its instructions and standards.
+_Avoid_: retrospective, review, reflection
 
 **Request**:
 An issue the owner opens for the Autonomy system: already-approved work that skips the veto and goes first in the next run, unless it crosses an Ask line.

@@ -6,4 +6,10 @@ The one exception: a change that **weakens a Gate** (lowers a threshold, skips o
 
 ## Consequences
 
-Gates and automatic rollback after a bad deploy are the only things between an agent's change and production, so their strength is load-bearing. We deliberately chose no kill switch and no other protected paths.
+Gates and automatic rollback after a bad deploy are the only things between an agent's change and production, so their strength is load-bearing. We deliberately chose no kill switch.
+
+Two later additions, made by the owner, count as weakening a Gate and are therefore Asks:
+- **Changing an Owner rule** (`autonomy/owner-rules.md`), so lessons the agent learns can't wear down the owner's standing rules.
+- **Changing what keeps the Autonomy system in check**: its guard hooks, permissions, runner, run caps and cadence. Otherwise it could grant itself more freedom or more of the owner's Claude quota.
+
+There are no other protected paths.
