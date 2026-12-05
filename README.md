@@ -26,7 +26,7 @@ yarn gates
 This runs, in order, and stops at the first failure:
 
 1. **lint**: `eslint --max-warnings 0`
-2. **typecheck**: `tsc --noEmit`
+2. **typecheck**: `next typegen` then `tsc --noEmit`
 3. **build**: `next build`
 4. **e2e**: the Playwright suite against `next start`. The browser runs in the official Playwright Docker image, pinned to the same version as `@playwright/test`, so rendering is identical on every machine. Retries are off, and `test.only` fails the run.
 

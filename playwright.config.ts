@@ -19,6 +19,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `next start -p ${PORT}`,
+    // Server-side Sentry stays off in tests (the browser side is intercepted).
+    env: { SENTRY_ENABLED: "false" },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 60_000,
