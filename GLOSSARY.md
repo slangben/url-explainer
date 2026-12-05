@@ -63,8 +63,16 @@ A request from the Autonomy system to the owner for something it cannot or may n
 _Avoid_: request, approval, proposal
 
 **Idea**:
-A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it within a week. Refactors, coverage, dependency updates and Design changes are not Ideas.
+A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it before the next Improve run. Refactors, coverage, dependency updates and Design changes are not Ideas.
 _Avoid_: suggestion, proposal
+
+**Improve run**:
+The Autonomy system's weekly run of Self-improving work, the day before the Weekly report.
+_Avoid_: improvement cycle, sprint
+
+**Fix run**:
+A run of Self-fixing work on one Failure signal, started when a check finds one.
+_Avoid_: hotfix, repair job
 
 **Weekly report**:
 The Autonomy system's weekly summary to the owner of what changed, what it learned, and its open Asks and Ideas.
