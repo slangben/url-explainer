@@ -54,6 +54,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Pages count themselves with a registered path (see Pageview): GoatCounter's
+            automatic count would send the real path, title and referrer, which on
+            share pages carry the shared URL. Must run before count.js. */}
+        <script dangerouslySetInnerHTML={{ __html: "window.goatcounter = Object.assign({ no_onload: true }, window.goatcounter);" }} />
         <script async src="//gc.zgo.at/count.js" data-goatcounter="https://slangben.goatcounter.com/count" />
         <script dangerouslySetInnerHTML={{ __html: `
           (function() {

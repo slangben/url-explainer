@@ -1,0 +1,83 @@
+import { test, expect, waitForBeacons } from "./fixtures";
+import { beaconViolation, parseBeacon } from "./analytics-gate";
+
+const v2 = Buffer.from(
+  JSON.stringify({
+    v: 2,
+    url: "https://private.example.com/reset?token=s3cr3t",
+    segments: [{ id: "1", type: "search-param", label: "token", value: "s3cr3t", description: "secret" }],
+  }),
+).toString("base64url");
+const legacy = Buffer.from("https://private.example.com/reset?token=s3cr3t").toString("base64url");
+// Decodes to nothing, so the share page shows its fallback.
+const invalid = "!!!!";
+
+for (const [format, data] of [
+  ["v2", v2],
+  ["legacy", legacy],
+  ["invalid", invalid],
+] as const) {
+  test(`a ${format} share page reports only its format label`, async ({ page, beacons }) => {
+    await page.goto(`/s/${data}`);
+    await waitForBeacons(beacons);
+
+    const pageviews = beacons.filter((b) => !b.event);
+    expect(pageviews).toHaveLength(1);
+    expect(pageviews[0].path).toBe(`/s/:${format}`);
+    expect(pageviews[0].title).toBe(`/s/:${format}`);
+    for (const b of beacons) {
+      expect(b.url).not.toContain(data);
+      expect(b.url).not.toContain("s3cr3t");
+      expect(b.url).not.toContain("private.example.com");
+    }
+  });
+}
+
+test("the home page reports itself as /", async ({ page, beacons }) => {
+  await page.goto("/");
+  await waitForBeacons(beacons);
+  expect(beacons.filter((b) => !b.event).map((b) => b.path)).toEqual(["/"]);
+});
+
+test("a page reached from a share page doesn't report the share page as referrer", async ({ page, beacons }) => {
+  await page.goto(`/s/${legacy}`);
+  await waitForBeacons(beacons);
+  // A full page load, so the browser sends the share page as referrer.
+  await page.evaluate(() => (window.location.href = "/"));
+  await page.waitForURL("/");
+  await waitForBeacons(beacons, 2);
+
+  const home = beacons.find((b) => !b.event && b.path === "/");
+  expect(home?.referrer).toBe("");
+});
+
+test("click events send their registered name", async ({ page, beacons }) => {
+  await page.goto(`/s/${legacy}`);
+  await waitForBeacons(beacons);
+  await page.getByRole("link", { name: /Explain your own URL/ }).click();
+  await waitForBeacons(beacons, 2);
+
+  const events = beacons.filter((b) => b.event);
+  expect(events.map((b) => b.path)).toEqual(["Explain your own URL clicked"]);
+});
+
+test.describe("the analytics Gate", () => {
+  const beacon = (params: Record<string, string>) =>
+    parseBeacon(`https://slangben.goatcounter.com/count?${new URLSearchParams(params)}`);
+
+  test("rejects unregistered paths and events", () => {
+    expect(beaconViolation(beacon({ p: "/somewhere" }))).toMatch(/unregistered path/);
+    expect(beaconViolation(beacon({ p: "Made-up event", e: "true" }))).toMatch(/unregistered event/);
+  });
+
+  test("rejects share data in any field", () => {
+    expect(beaconViolation(beacon({ p: `/s/${legacy}` }))).not.toBeNull();
+    expect(beaconViolation(beacon({ p: "/", r: `https://url-explainer.com/s/${legacy}` }))).toMatch(/referrer/);
+    expect(beaconViolation(beacon({ p: "/s/:v2", t: `URL Explained /s/${v2}` }))).toMatch(/title/);
+  });
+
+  test("accepts registered labels and events", () => {
+    expect(beaconViolation(beacon({ p: "/s/:v2", t: "/s/:v2" }))).toBeNull();
+    expect(beaconViolation(beacon({ p: "Share URL clicked", e: "true" }))).toBeNull();
+  });
+});

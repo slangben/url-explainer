@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party scripts vendored byte-for-byte for tests.
+    "e2e/vendor/**",
   ]),
 ]);
 

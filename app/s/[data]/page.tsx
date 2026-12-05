@@ -3,6 +3,8 @@ import Link from "next/link";
 import CopyButton from "./CopyButton";
 import { UrlSegment } from "../../lib/types";
 import { decodeShareLink } from "../../lib/share-link";
+import { ANALYTICS_EVENTS, sharePagePath } from "../../lib/analytics";
+import Pageview from "../../components/Pageview";
 import { getSegmentColor, getSegmentColorHex, sortSegments } from "../../lib/segment-colors";
 import { colorizeUrl } from "../../lib/colorize-url";
 
@@ -98,6 +100,7 @@ export default async function SharePage({ params }: Props) {
   if (!breakdown) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">
+        <Pageview path={sharePagePath(null)} />
         <p className="text-zinc-500">Invalid or corrupted share link.</p>
       </div>
     );
@@ -106,6 +109,7 @@ export default async function SharePage({ params }: Props) {
   return (
     <div className="flex min-h-screen items-start justify-center bg-zinc-50 font-sans dark:bg-black">
       <main className="w-full max-w-3xl px-6 py-20">
+        <Pageview path={sharePagePath(breakdown.format)} />
         <div className="mb-8 flex flex-col gap-2">
           <h1 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             url-explainer.com
@@ -144,7 +148,7 @@ export default async function SharePage({ params }: Props) {
 
         <div className="flex items-center gap-3">
           <Link
-            data-goatcounter-click="Explain your own URL clicked"
+            data-goatcounter-click={ANALYTICS_EVENTS.explainYourOwnUrlClicked}
             href="/"
             className="inline-block rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
