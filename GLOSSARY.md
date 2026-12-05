@@ -16,6 +16,14 @@ _Avoid_: version, encoding
 A Share link format no longer fully supported; its links still open but show only what can be recovered, with an explanation.
 _Avoid_: deprecated, legacy, expired
 
+**Export key**:
+A pasteable string that carries Library items or folders entirely within itself, used to move them into another browser. Issued Export keys keep importing, like Share links.
+_Avoid_: bundle, transfer code, export string
+
+**Compatibility corpus**:
+The fixed set of example Share links and Export keys, per format, that must keep working. It only ever grows.
+_Avoid_: fixtures, test links
+
 ## Autonomous maintenance
 
 **Autonomy system**:
@@ -30,6 +38,14 @@ _Avoid_: alert, issue, bug report
 An automated check a change must pass before the Autonomy system may merge it, such as the e2e suite or the coverage threshold.
 _Avoid_: guard, check, guardrail
 
+**Required flow**:
+A named user journey that must always have a passing e2e test; removing or skipping one weakens a Gate.
+_Avoid_: smoke test, critical path, happy path
+
+**Design change**:
+A change to how URL Explainer looks rather than what it does. It ships without a veto wait and is never an Ask.
+_Avoid_: redesign, UI tweak
+
 **Self-fixing**:
 A change made by the Autonomy system in response to a Failure signal, done when that signal clears.
 _Avoid_: auto-repair, healing
@@ -39,11 +55,11 @@ A change made by the Autonomy system without a Failure signal, justified by evid
 _Avoid_: auto-enhancement, optimisation
 
 **Ask**:
-A request from the Autonomy system to the owner for something it cannot or may not do itself: spending money, adding a service or credential, changing infrastructure (such as adding a database or user accounts), or changing product direction. The only thing that blocks on the owner.
+A request from the Autonomy system to the owner for something it cannot or may not do itself: spending money, adding a service or credential, changing infrastructure (such as adding a database or user accounts), weakening a Gate, retiring a format, or changing product direction. A Design change is not a change of product direction. The only thing that blocks on the owner.
 _Avoid_: request, approval, proposal
 
 **Idea**:
-A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it within a week. Refactors, coverage and dependency updates are not Ideas.
+A behaviour-changing change the Autonomy system plans to make on its own, announced in a Weekly report and acted on only if the owner has not vetoed it within a week. Refactors, coverage, dependency updates and Design changes are not Ideas.
 _Avoid_: suggestion, proposal
 
 **Weekly report**:
