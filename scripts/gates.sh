@@ -41,10 +41,16 @@ docker run -d --rm --init --name "$container" --network host \
   --user pwuser --workdir /home/pwuser "$PW_IMAGE" \
   /bin/sh -c "npx -y playwright@${PW_VERSION} run-server --port ${PW_PORT} --host 127.0.0.1" >/dev/null
 
+browser_up=false
 for _ in $(seq 1 60); do
-  if curl -s -o /dev/null "http://127.0.0.1:${PW_PORT}/"; then break; fi
+  if curl -s -o /dev/null "http://127.0.0.1:${PW_PORT}/"; then browser_up=true; break; fi
   sleep 1
 done
+if [[ "$browser_up" != true ]]; then
+  echo "The Playwright browser container ($PW_IMAGE) did not start within 60s:" >&2
+  docker logs "$container" 2>&1 | tail -20 >&2 || true
+  exit 1
+fi
 
 PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
 
