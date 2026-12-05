@@ -12,6 +12,8 @@ export interface DecodedShareLink extends UrlBreakdown {
 /**
  * Decode the `[data]` route segment of a Share link into its raw payload:
  * the v2 JSON or the legacy plain URL. Returns null when it isn't valid base64.
+ * Throws URIError on a malformed percent-escape (existing behaviour, which
+ * renders a 500; the "malformed Share link" Required flow replaces it).
  */
 export function decodeShareLinkPayload(data: string): string | null {
   return decodeUrl(decodeURIComponent(data));
