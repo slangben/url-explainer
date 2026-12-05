@@ -7,26 +7,15 @@
 // other "/s/" segments deeper in a path are left alone.
 const SHARE_PATH = /(^|[\s"'(=]|\/\/[^/\s"']+)\/s\/(?!\[data\])[^\s/?#"'<>]+/g;
 
-function scrubString(value: string): string {
+/** Replace share data in one string. */
+export function scrubShareString(value: string): string {
   return value.replace(SHARE_PATH, "$1/s/[data]");
 }
 
-/** Return a copy of `value` with share data replaced in every string, however deeply nested. */
-export function scrubShareData<T>(value: T): T {
-  if (typeof value === "string") return scrubString(value) as T;
-  if (Array.isArray(value)) return value.map(scrubShareData) as T;
-  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-    const out: Record<string, unknown> = {};
-    for (const [key, v] of Object.entries(value)) out[key] = scrubShareData(v);
-    return out as T;
-  }
-  return value;
-}
-
 /**
- * Replace share data in every string of `target`, mutating it. For Sentry
- * hooks whose return value is ignored, such as `postprocessEvent`, which is
- * the only hook replay events (with their `urls` list) pass through.
+ * Replace share data in every string of `target`, however deeply nested,
+ * mutating it. Walks only plain objects and arrays, tolerates cycles, and
+ * skips SDK-internal state.
  */
 export function scrubShareDataInPlace(target: object, seen = new WeakSet<object>()): void {
   if (seen.has(target)) return;
@@ -38,7 +27,7 @@ export function scrubShareDataInPlace(target: object, seen = new WeakSet<object>
     // SDK-internal state (scopes, spans): never sent as-is, and cyclic.
     if (key === "sdkProcessingMetadata") continue;
     if (typeof value === "string") {
-      (target as Record<string | number, unknown>)[key] = scrubString(value);
+      (target as Record<string | number, unknown>)[key] = scrubShareString(value);
     } else if (Array.isArray(value) || isPlainObject(value)) {
       scrubShareDataInPlace(value as object, seen);
     }
@@ -56,8 +45,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 export const sentryPrivacyOptions = {
   // No IP addresses, cookies or user data; Sentry won't infer the IP either.
   sendDefaultPii: false,
-  beforeSend: <T>(event: T) => scrubShareData(event),
-  beforeSendTransaction: <T>(event: T) => scrubShareData(event),
-  beforeSendLog: <T>(log: T) => scrubShareData(log),
-  beforeBreadcrumb: <T>(breadcrumb: T) => scrubShareData(breadcrumb),
+  beforeSend: scrubbed,
+  beforeSendTransaction: scrubbed,
+  beforeSendLog: scrubbed,
+  beforeBreadcrumb: scrubbed,
 };
+
+/** A Sentry hook that scrubs what it's given and passes it on. */
+export function scrubbed<T extends object>(item: T): T {
+  scrubShareDataInPlace(item);
+  return item;
+}

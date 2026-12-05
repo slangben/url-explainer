@@ -1,5 +1,5 @@
 import { test, expect, SentryEnvelope } from "./fixtures";
-import { scrubShareData, scrubShareDataInPlace } from "../app/lib/sentry-scrub";
+import { scrubShareString, scrubShareDataInPlace } from "../app/lib/sentry-scrub";
 
 const secretUrl = "https://private.example.com/reset?token=s3cr3t";
 const legacy = Buffer.from(secretUrl).toString("base64url");
@@ -50,31 +50,37 @@ test("an error on a share page reaches Sentry without personal data or share dat
   }
 });
 
-test.describe("scrubShareData", () => {
+test.describe("scrubbing share data", () => {
   test("replaces share data in any string, however deeply nested", () => {
     const v2 = Buffer.from(JSON.stringify({ v: 2, url: secretUrl, segments: [] })).toString("base64url");
-    const scrubbed = scrubShareData({
+    const event = {
       request: { url: `https://url-explainer.com/s/${legacy}` },
+      urls: [`http://localhost/s/${legacy}`],
       breadcrumbs: [{ data: { from: `/s/${v2}`, to: "/" } }, { message: `GET /s/${legacy}/og` }],
       transaction: "/s/[data]",
       count: 3,
-    });
-    expect(scrubbed).toEqual({
+    };
+    scrubShareDataInPlace(event);
+    expect(event).toEqual({
       request: { url: "https://url-explainer.com/s/[data]" },
+      urls: ["http://localhost/s/[data]"],
       breadcrumbs: [{ data: { from: "/s/[data]", to: "/" } }, { message: "GET /s/[data]/og" }],
       transaction: "/s/[data]",
       count: 3,
     });
   });
 
-  test("can scrub in place, for hooks whose return value is ignored", () => {
-    const replayEvent = { urls: [`http://localhost/s/${legacy}`], request: { url: `/s/${legacy}` } };
-    scrubShareDataInPlace(replayEvent);
-    expect(replayEvent).toEqual({ urls: ["http://localhost/s/[data]"], request: { url: "/s/[data]" } });
+  test("tolerates cycles and leaves SDK-internal state alone", () => {
+    const internal = { url: `/s/${legacy}` };
+    const event: Record<string, unknown> = { message: `/s/${legacy}`, sdkProcessingMetadata: internal };
+    event.self = event;
+    scrubShareDataInPlace(event);
+    expect(event.message).toBe("/s/[data]");
+    expect(internal.url).toBe(`/s/${legacy}`);
   });
 
   test("leaves other paths alone", () => {
-    expect(scrubShareData("https://url-explainer.com/sitemap.xml")).toBe("https://url-explainer.com/sitemap.xml");
-    expect(scrubShareData("/static/s/x")).toBe("/static/s/x");
+    expect(scrubShareString("https://url-explainer.com/sitemap.xml")).toBe("https://url-explainer.com/sitemap.xml");
+    expect(scrubShareString("/static/s/x")).toBe("/static/s/x");
   });
 });

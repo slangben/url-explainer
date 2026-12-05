@@ -4,7 +4,7 @@
 // replay only when an error happens, with all text and media masked.
 
 import * as Sentry from "@sentry/nextjs";
-import { scrubShareData, scrubShareDataInPlace, sentryPrivacyOptions } from "./app/lib/sentry-scrub";
+import { scrubbed, scrubShareDataInPlace, sentryPrivacyOptions } from "./app/lib/sentry-scrub";
 
 Sentry.init({
   dsn: "https://f17878758d9602610ea151feb27b3e9e@o4511082885480448.ingest.de.sentry.io/4511082887446608",
@@ -13,7 +13,7 @@ Sentry.init({
     Sentry.replayIntegration({
       maskAllText: true,
       blockAllMedia: true,
-      beforeAddRecordingEvent: (event) => scrubShareData(event),
+      beforeAddRecordingEvent: scrubbed,
     }),
   ],
 
