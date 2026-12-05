@@ -7,10 +7,12 @@ import { UrlBreakdown } from "../lib/types";
 
 export default function Workspace() {
   const [loadedBreakdown, setLoadedBreakdown] = useState<UrlBreakdown | null>(null);
+  const [loadCount, setLoadCount] = useState(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
 
   const handleLoad = (breakdown: UrlBreakdown) => {
     setLoadedBreakdown(breakdown);
+    setLoadCount((n) => n + 1); // remount the editor with the loaded breakdown
     setLibraryOpen(false); // close drawer on mobile after selecting
   };
 
@@ -26,7 +28,7 @@ export default function Workspace() {
               Paste a URL to break it down into its parts. Edit descriptions, add or remove segments, then share or save.
             </p>
           </div>
-          <UrlEditor loadedBreakdown={loadedBreakdown} />
+          <UrlEditor key={loadCount} loadedBreakdown={loadedBreakdown} />
         </div>
       </main>
 

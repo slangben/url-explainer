@@ -22,9 +22,11 @@ interface UrlEditorProps {
 }
 
 export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
-  const [rawUrl, setRawUrl] = useState("");
-  const [segments, setSegments] = useState<UrlSegment[]>([]);
-  const [parsed, setParsed] = useState(false);
+  // A breakdown loaded from the Library seeds the editor; Workspace remounts
+  // the editor (new key) for every load, so this is only the initial state.
+  const [rawUrl, setRawUrl] = useState(loadedBreakdown?.originalUrl ?? "");
+  const [segments, setSegments] = useState<UrlSegment[]>(loadedBreakdown?.segments ?? []);
+  const [parsed, setParsed] = useState(Boolean(loadedBreakdown));
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
@@ -38,16 +40,6 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
 
   const dirs = (useLiveQuery(() => db.directories.orderBy("createdAt").toArray()) ?? []) as DirRow[];
   const flatDirs = flattenDirs(dirs);
-
-  // Load breakdown from library click
-  useEffect(() => {
-    if (!loadedBreakdown) return;
-    setRawUrl(loadedBreakdown.originalUrl);
-    setSegments(loadedBreakdown.segments);
-    setParsed(true);
-    setShareUrl(null);
-    setShowSave(false);
-  }, [loadedBreakdown]);
 
   // Close add-segment menu on outside click
   useEffect(() => {
@@ -112,7 +104,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
       "search-param": { label: "Param", value: "key=value" },
       hash: { label: "Fragment", value: "" },
     };
-    const newSeg = { id: `seg-${Date.now()}`, type, description: "", ...presets[type] };
+    const newSeg = { id: `seg-${crypto.randomUUID()}`, type, description: "", ...presets[type] };
     const updated = [...segments, newSeg];
     setSegments(updated);
     setRawUrl(rebuildUrl(updated));

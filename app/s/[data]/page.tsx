@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import CopyButton from "./CopyButton";
 import { UrlSegment } from "../../lib/types";
 import { decodeShareLink } from "../../lib/share-link";
@@ -142,13 +143,13 @@ export default async function SharePage({ params }: Props) {
         </div>
 
         <div className="flex items-center gap-3">
-          <a
+          <Link
             data-goatcounter-click="Explain your own URL clicked"
             href="/"
             className="inline-block rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
           >
             ← Explain your own URL
-          </a>
+          </Link>
           <CopyButton text={buildMarkdown(breakdown.originalUrl, breakdown.segments)} label="Copy as Markdown" />
         </div>
       </main>
