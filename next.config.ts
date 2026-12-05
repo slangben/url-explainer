@@ -2,7 +2,17 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // ADR 0002: share pages and their preview images carry the shared URL, which
+  // may contain private tokens, so search engines must never index them. The
+  // header also covers crawlers that see the robots meta tag late (streamed).
+  async headers() {
+    return [
+      {
+        source: "/s/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
+  },
 };
 
 export default withSentryConfig(nextConfig, {
