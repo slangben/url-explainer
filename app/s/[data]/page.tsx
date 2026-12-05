@@ -29,6 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
+    // ADR 0002: share pages carry the shared URL; never index them.
+    robots: { index: false, follow: false },
     alternates: {
       canonical: `https://url-explainer.com/s/${data}`,
     },
