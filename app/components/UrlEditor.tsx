@@ -7,6 +7,7 @@ import { parseUrl } from "../lib/url-parser";
 import { encodeUrl } from "../lib/encoding";
 import { getSegmentColor, sortSegments } from "../lib/segment-colors";
 import { db, flattenDirs, type DirRow } from "../lib/db";
+import { ANALYTICS_EVENTS } from "../lib/analytics";
 
 function sanitizeSegmentValue(value: string): string {
   return value.replace(/[^A-Za-z0-9\-._~!$&'()*+,;=:@%]/g, "");
@@ -267,7 +268,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
             </div>
 
             <button
-              data-goatcounter-click="Share URL clicked"
+              data-goatcounter-click={ANALYTICS_EVENTS.shareUrlClicked}
               onClick={handleShare}
               className="rounded-lg border border-zinc-200 px-5 py-2 text-sm font-medium transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
             >
@@ -275,7 +276,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
             </button>
 
             <button
-              data-goatcounter-click="Save URL clicked"
+              data-goatcounter-click={ANALYTICS_EVENTS.saveUrlClicked}
               onClick={openSaveDialog}
               className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
@@ -294,7 +295,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                   className="flex-1 rounded border border-zinc-200 bg-white px-3 py-2 text-xs font-mono outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
                 <button
-                  data-goatcounter-click="Share URL copied"
+                  data-goatcounter-click={ANALYTICS_EVENTS.shareUrlCopied}
                   onClick={handleCopy}
                   className="shrink-0 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
@@ -331,14 +332,14 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
               </select>
               <div className="flex gap-2">
                 <button
-                  data-goatcounter-click="Save URL saved"
+                  data-goatcounter-click={ANALYTICS_EVENTS.saveUrlSaved}
                   onClick={handleSave}
                   className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
                 >
                   Save
                 </button>
                 <button
-                  data-goatcounter-click="Save URL cancelled"
+                  data-goatcounter-click={ANALYTICS_EVENTS.saveUrlCancelled}
                   onClick={() => setShowSave(false)}
                   className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
