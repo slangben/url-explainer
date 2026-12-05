@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The Gate runner: every change must pass these, in order, before it merges.
+# Used by the owner and by the Autonomy system. Stops at the first failure.
+#
+#   1. lint        eslint, zero warnings
+#   2. typecheck   tsc --noEmit
+#   3. build       next build (production)
+#   4. e2e         Playwright against `next start`, browser in the pinned image
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# The Playwright version is pinned in package.json; the browser image must match it.
+PW_VERSION="$(node -p 'require("@playwright/test/package.json").version')"
+PW_IMAGE="mcr.microsoft.com/playwright:v${PW_VERSION}-noble"
+PW_PORT="${PW_PORT:-3301}"
+
+step() { printf '\n\033[1m== Gate: %s ==\033[0m\n' "$1"; }
+
+if [[ "$(node -p 'process.versions.node.split(".")[0]')" != "24" ]]; then
+  echo "Node 24 is required (found $(node --version)). Run 'nvm use' first." >&2
+  exit 1
+fi
+
+step "lint"
+npx eslint --max-warnings 0
+
+step "typecheck"
+npx tsc --noEmit
+
+step "build"
+npx next build
+
+step "e2e"
+container="gates-browser-$$"
+cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+# Host networking lets the remote browser reach `next start` on localhost.
+docker run -d --rm --init --name "$container" --network host \
+  --user pwuser --workdir /home/pwuser "$PW_IMAGE" \
+  /bin/sh -c "npx -y playwright@${PW_VERSION} run-server --port ${PW_PORT} --host 127.0.0.1" >/dev/null
+
+browser_up=false
+for _ in $(seq 1 60); do
+  if curl -s -o /dev/null "http://127.0.0.1:${PW_PORT}/"; then browser_up=true; break; fi
+  sleep 1
+done
+if [[ "$browser_up" != true ]]; then
+  echo "The Playwright browser container ($PW_IMAGE) did not start within 60s:" >&2
+  docker logs "$container" 2>&1 | tail -20 >&2 || true
+  exit 1
+fi
+
+PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
+
+printf '\n\033[1;32mAll Gates passed.\033[0m\n'
