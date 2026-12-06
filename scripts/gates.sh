@@ -43,7 +43,7 @@ rm -rf .next-coverage .v8 coverage
 mkdir -p .v8
 export E2E_COVERAGE=1
 env -u SENTRY_AUTH_TOKEN NODE_V8_COVERAGE="$PWD/.v8/build" \
-  NODE_OPTIONS="--import $PWD/e2e/coverage/flush-coverage.mjs" \
+  NODE_OPTIONS="--import \"$PWD/e2e/coverage/flush-coverage.mjs\"" \
   npx next build > .v8/next-build.log 2>&1 || { cat .v8/next-build.log >&2; exit 1; }
 
 container="gates-browser-$$"

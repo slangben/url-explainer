@@ -1,13 +1,15 @@
-// Preloaded (NODE_OPTIONS=--import) into the coverage build only. Next stops
-// its static-generation workers with SIGINT, which skips the coverage V8
-// writes at a normal exit; flush it on the signal instead.
+// Preloaded (NODE_OPTIONS=--import) into every process of the coverage build.
+// Next stops its static-generation workers with SIGINT, which skips the V8
+// coverage write at a normal exit. Flush it on the signal, then die by the
+// same signal, so every process (the build itself on Ctrl-C included) exits
+// exactly as it would without this preload.
 import { takeCoverage } from "node:v8";
 
 if (process.env.NODE_V8_COVERAGE) {
   for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.on(signal, () => {
+    process.once(signal, () => {
       takeCoverage();
-      process.exit(0);
+      process.kill(process.pid, signal);
     });
   }
 }
