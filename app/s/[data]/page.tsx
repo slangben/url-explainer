@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : "Annotated URL breakdown — path, query parameters, and fragments.";
 
   return {
-    title,
+    // The fallback's title is the site name alone, not "URL Explainer — URL Explainer".
+    title: breakdown ? title : { absolute: title },
     description,
     // ADR 0002: share pages carry the shared URL; never index them.
     robots: { index: false, follow: false },

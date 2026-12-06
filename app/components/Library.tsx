@@ -11,6 +11,7 @@ import {
 } from "../lib/db";
 import { exportFolder, exportUrl, importBundle } from "../lib/transfer";
 import { UrlSegment } from "../lib/types";
+import { useLibraryAvailable } from "../lib/use-library-available";
 
 interface LibraryProps {
   onLoad: (data: { originalUrl: string; segments: UrlSegment[] }) => void;
@@ -124,7 +125,8 @@ function UrlItem({
       {/* Menu button */}
       <div className="relative shrink-0" data-menu-container onClick={(e) => e.stopPropagation()}>
         <button
-          className={`rounded p-0.5 sm:opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity ${isMenuOpen ? "!opacity-100" : ""}`}
+          aria-label={`Actions for ${url.title}`}
+          className={`rounded p-0.5 sm:opacity-0 group-hover:opacity-50 hover:!opacity-100 focus-visible:opacity-100 transition-opacity ${isMenuOpen ? "!opacity-100" : ""}`}
           onClick={(e) => {
             e.stopPropagation();
             if (isMenuOpen) { setOpenMenuId(null); setShowMoveTo(false); }
@@ -153,7 +155,7 @@ function UrlItem({
             </button>
 
             {showMoveTo && (
-              <div className="border-t border-zinc-100 dark:border-zinc-800 pt-1 max-h-44 overflow-y-auto">
+              <div role="group" aria-label="Move to folder" className="border-t border-zinc-100 dark:border-zinc-800 pt-1 max-h-44 overflow-y-auto">
                 <button
                   className="w-full px-3 py-1.5 text-left text-xs text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                   onClick={(e) => { e.stopPropagation(); handleMove(null); }}
@@ -301,6 +303,7 @@ function DirectoryNode({
           {renaming ? (
             <input
               ref={renameRef}
+              aria-label="Folder name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onBlur={commitRename}
@@ -321,7 +324,8 @@ function DirectoryNode({
         {/* Menu button */}
         <div className="relative shrink-0" data-menu-container onClick={(e) => e.stopPropagation()}>
           <button
-            className={`rounded p-0.5 sm:opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity ${isMenuOpen ? "!opacity-100" : ""}`}
+            aria-label={`Actions for ${dir.name}`}
+            className={`rounded p-0.5 sm:opacity-0 group-hover:opacity-50 hover:!opacity-100 focus-visible:opacity-100 transition-opacity ${isMenuOpen ? "!opacity-100" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
               setOpenMenuId(isMenuOpen ? null : menuId);
@@ -408,8 +412,15 @@ function DirectoryNode({
 // ─── Library ──────────────────────────────────────────────────────────────────
 
 export default function Library({ onLoad, open, onClose }: LibraryProps) {
-  const allDirs = (useLiveQuery(() => db.directories.orderBy("createdAt").toArray()) ?? []) as DirRow[];
-  const allUrls = (useLiveQuery(() => db.savedUrls.orderBy("createdAt").reverse().toArray()) ?? []) as UrlRow[];
+  const available = useLibraryAvailable();
+  const allDirs = (useLiveQuery(
+    () => (available ? db.directories.orderBy("createdAt").toArray() : []),
+    [available],
+  ) ?? []) as DirRow[];
+  const allUrls = (useLiveQuery(
+    () => (available ? db.savedUrls.orderBy("createdAt").reverse().toArray() : []),
+    [available],
+  ) ?? []) as UrlRow[];
 
   const [draggingUrlId, setDraggingUrlId] = useState<number | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -499,6 +510,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
           Library
         </span>
         <div className="flex items-center gap-1">
+          {available && (<>
           <button
             title="Import from key"
             onClick={() => { setShowImport((v) => !v); setImportStatus(null); }}
@@ -519,6 +531,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
               <path d="M8 7v4M6 9h4" />
             </svg>
           </button>
+          </>)}
           <button
             title="Close"
             onClick={onClose}
@@ -566,7 +579,14 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
 
       {/* Tree */}
       <div className="flex-1 overflow-y-auto py-2 px-1.5 min-h-0">
-        {isEmpty ? (
+        {available === false ? (
+          <div className="px-3 py-8 text-center">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">The Library isn&apos;t available in this browser.</p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-1">
+              It needs browser storage (IndexedDB), which is turned off or blocked here. You can still explain and share URLs.
+            </p>
+          </div>
+        ) : isEmpty ? (
           <div className="px-3 py-8 text-center">
             <p className="text-xs text-zinc-400 dark:text-zinc-600">No saved URLs yet.</p>
             <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-1">Parse a URL and click Save.</p>
@@ -653,6 +673,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
             </div>
             <textarea
               ref={exportTextareaRef}
+              aria-label="Export key"
               readOnly
               rows={5}
               value={exportKey}

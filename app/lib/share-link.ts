@@ -12,8 +12,8 @@ export interface DecodedShareLink extends UrlBreakdown {
 /**
  * Decode the `[data]` route segment of a Share link into its raw payload:
  * the v2 JSON or the legacy plain URL. Returns null when it isn't valid base64.
- * Throws URIError on a malformed percent-escape (existing behaviour, which
- * renders a 500; the "malformed Share link" Required flow replaces it).
+ * (Links with a malformed percent-escape never get here: the CDN rejects them
+ * with a 400, and Next does too.)
  */
 function decodeShareLinkPayload(data: string): string | null {
   return decodeUrl(decodeURIComponent(data));
@@ -29,6 +29,12 @@ export function decodeShareLink(data: string): DecodedShareLink | null {
   const payload = decodeShareLinkPayload(data);
   if (!payload) return null;
 
+  // Legacy links carry a plain URL, which never starts with "{". A payload that
+  // does is v2 JSON, and if it doesn't parse (a link cut short when copied),
+  // the link is malformed rather than a URL.
+  if (!payload.startsWith("{")) {
+    return { format: "legacy", originalUrl: payload, segments: parseUrl(payload) };
+  }
   try {
     const parsed = JSON.parse(payload);
     if (parsed.v === 2 && parsed.url && Array.isArray(parsed.segments)) {
@@ -39,8 +45,7 @@ export function decodeShareLink(data: string): DecodedShareLink | null {
       };
     }
   } catch {
-    // not JSON: fall through to the legacy format
+    // truncated or corrupted JSON
   }
-
-  return { format: "legacy", originalUrl: payload, segments: parseUrl(payload) };
+  return null;
 }

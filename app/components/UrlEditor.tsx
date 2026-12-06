@@ -8,6 +8,7 @@ import { encodeUrl } from "../lib/encoding";
 import { getSegmentColor, sortSegments } from "../lib/segment-colors";
 import { db, flattenDirs, type DirRow } from "../lib/db";
 import { ANALYTICS_EVENTS } from "../lib/analytics";
+import { useLibraryAvailable } from "../lib/use-library-available";
 
 function sanitizeSegmentValue(value: string): string {
   return value.replace(/[^A-Za-z0-9\-._~!$&'()*+,;=:@%]/g, "");
@@ -39,7 +40,11 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
   const [saveDirId, setSaveDirId] = useState<number | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
 
-  const dirs = (useLiveQuery(() => db.directories.orderBy("createdAt").toArray()) ?? []) as DirRow[];
+  const libraryAvailable = useLibraryAvailable();
+  const dirs = (useLiveQuery(
+    () => (libraryAvailable ? db.directories.orderBy("createdAt").toArray() : []),
+    [libraryAvailable],
+  ) ?? []) as DirRow[];
   const flatDirs = flattenDirs(dirs);
 
   // Close add-segment menu on outside click
@@ -201,6 +206,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                               value={paramKey}
                               onChange={(e) => updateSegment(seg.id, "value", `${e.target.value}=${paramVal}`)}
                               placeholder="name"
+                              aria-label="Param name"
                               className="text-sm font-mono w-28 rounded border border-current/10 bg-white/50 px-2 py-0.5 outline-none placeholder:opacity-40 dark:bg-black/20"
                             />
                             <span className="text-xs opacity-50 shrink-0">=</span>
@@ -209,6 +215,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                               value={paramVal}
                               onChange={(e) => updateSegment(seg.id, "value", `${paramKey}=${e.target.value}`)}
                               placeholder="value"
+                              aria-label="Param value"
                               className="text-sm font-mono min-w-0 flex-1 rounded border border-current/10 bg-white/50 px-2 py-0.5 outline-none placeholder:opacity-40 dark:bg-black/20"
                             />
                           </>
@@ -218,6 +225,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                           type="text"
                           value={seg.value}
                           onChange={(e) => updateSegment(seg.id, "value", e.target.value)}
+                          aria-label={`${seg.label} value`}
                           className="text-sm font-mono truncate min-w-0 rounded border border-current/10 bg-white/50 px-2 py-0.5 outline-none dark:bg-black/20"
                         />
                       )}
@@ -237,6 +245,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                     value={seg.description}
                     onChange={(e) => updateSegment(seg.id, "description", e.target.value)}
                     placeholder="Add a description…"
+                    aria-label={`${seg.type === "search-param" ? "Param" : seg.label} description`}
                     className="w-full rounded border border-current/10 bg-white/50 px-3 py-1.5 text-sm outline-none placeholder:opacity-40 dark:bg-black/20"
                   />
                 </div>
@@ -278,7 +287,9 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
             <button
               data-goatcounter-click={ANALYTICS_EVENTS.saveUrlClicked}
               onClick={openSaveDialog}
-              className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              disabled={!libraryAvailable}
+              title={libraryAvailable === false ? "The Library isn't available in this browser" : undefined}
+              className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:disabled:hover:bg-zinc-100"
             >
               {savedFlash ? "Saved ✓" : "Save"}
             </button>
@@ -291,6 +302,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
               <div className="flex gap-2">
                 <input
                   readOnly
+                  aria-label="Shareable link"
                   value={shareUrl}
                   className="flex-1 rounded border border-zinc-200 bg-white px-3 py-2 text-xs font-mono outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />

@@ -36,6 +36,10 @@ To run the e2e tests against a build you already have, with a local browser inst
 
 e2e tests import `test` from `e2e/fixtures.ts`, which blocks every request to GoatCounter and Sentry, so tests never reach production analytics or error monitoring.
 
+### Required flows
+
+The Required flows are user journeys that must always have a passing e2e test. They're listed in `e2e/required-flows.ts`, and each one's test is titled with `requiredFlow(name)`, which gives `Required flow: <name>`. A full `yarn gates` run (no test filter) fails if any flow lacks a passing test. Renaming, removing or skipping one weakens a Gate.
+
 ### Coverage
 
 The e2e Gate measures which app source the tests run, from three places: the browser, `next start` (including the OG route) and `next build` (pages and metadata routes that are prerendered). It prints a per-file table and writes an HTML report to `coverage/index.html`. No threshold is enforced yet.
