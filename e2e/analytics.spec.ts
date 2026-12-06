@@ -33,6 +33,18 @@ for (const [format, data] of [
   });
 }
 
+test("a pageview is still counted when count.js loads late", async ({ page, beacons }) => {
+  // The page counts itself once count.js has loaded, however long that takes
+  // (up to ~10s). Delay it well past the page's first attempt.
+  await page.route(/^https?:\/\/gc\.zgo\.at\/count\.js/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.fallback();
+  });
+  await page.goto("/");
+  await waitForBeacons(beacons);
+  expect(beacons.filter((b) => !b.event).map((b) => b.path)).toEqual(["/"]);
+});
+
 test("the home page reports itself as /", async ({ page, beacons }) => {
   await page.goto("/");
   await waitForBeacons(beacons);

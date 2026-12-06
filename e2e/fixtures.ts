@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect } from "@playwright/test";
+import { CoverageReport } from "monocart-coverage-reports";
 import { Beacon, beaconViolation, parseBeacon } from "./analytics-gate";
+import { coverageOptions } from "./coverage/options.mjs";
 
 // Every e2e test imports `test` from here, never from @playwright/test.
 //
@@ -11,8 +13,13 @@ import { Beacon, beaconViolation, parseBeacon } from "./analytics-gate";
 //   analytics Gate (registered paths and events, no share data).
 // - Sentry envelopes sent through the tunnel route are recorded instead of
 //   sent; direct requests to sentry.io are blocked.
+//
+// In a coverage run (E2E_COVERAGE=1, set by the Gate runner), each page's
+// browser coverage is collected and added to the coverage report.
 
 const COUNT_JS = readFileSync(join(__dirname, "vendor", "goatcounter-count.js"), "utf8");
+
+const COLLECT_COVERAGE = process.env.E2E_COVERAGE === "1";
 
 const SENTRY_TUNNEL = /^https?:\/\/[^/]+\/monitoring(\?|$)/;
 const SENTRY_DIRECT = /^https?:\/\/[^/]+\.sentry\.io\//;
@@ -73,7 +80,14 @@ export const test = base.extend<{ beacons: Beacon[]; sentry: SentryEnvelope[] }>
     });
     await page.route(SENTRY_DIRECT, (route) => route.abort("blockedbyclient"));
 
+    if (COLLECT_COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+
     await provide(page);
+
+    if (COLLECT_COVERAGE) {
+      const coverage = await page.coverage.stopJSCoverage();
+      if (coverage.length > 0) await new CoverageReport(coverageOptions).add(coverage);
+    }
 
     const violations = beacons
       .map((b) => ({ b, why: beaconViolation(b) }))
