@@ -5,7 +5,9 @@
 #   1. lint        eslint, zero warnings
 #   2. typecheck   next typegen + tsc --noEmit
 #   3. build       next build (production)
-#   4. e2e         Playwright against `next start`, browser in the pinned image
+#   4. e2e         a separate coverage build, Playwright against its `next start`
+#                  (browser in the pinned image), then the coverage report
+#                  (coverage/index.html; no threshold yet)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -34,6 +36,16 @@ step "build"
 npx next build
 
 step "e2e"
+# The coverage build: source maps on, its own folder (.next-coverage), never
+# deployed, and never given the Sentry token. NODE_V8_COVERAGE records the
+# server code that runs only while pages are prerendered.
+rm -rf .next-coverage .v8 coverage
+mkdir -p .v8
+export E2E_COVERAGE=1
+env -u SENTRY_AUTH_TOKEN NODE_V8_COVERAGE="$PWD/.v8/build" \
+  NODE_OPTIONS="--import \"$PWD/e2e/coverage/flush-coverage.mjs\"" \
+  npx next build > .v8/next-build.log 2>&1 || { cat .v8/next-build.log >&2; exit 1; }
+
 container="gates-browser-$$"
 cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -55,5 +67,7 @@ if [[ "$browser_up" != true ]]; then
 fi
 
 PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
+
+node e2e/coverage/report.mjs
 
 printf '\n\033[1;32mAll Gates passed.\033[0m\n'

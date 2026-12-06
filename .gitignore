@@ -43,6 +43,10 @@ next-env.d.ts
 # Sentry Config File
 .env.sentry-build-plugin
 
+# e2e coverage: the coverage build, raw V8 output, reports
+/.next-coverage/
+/.v8/
+
 # playwright
 /test-results/
 /playwright-report/

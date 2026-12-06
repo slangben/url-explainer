@@ -1,7 +1,21 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
+// The coverage build (E2E_COVERAGE=1, made by the Gate runner) adds source maps
+// so coverage maps back to app source. It goes to its own folder and is never
+// deployed: Netlify builds without the flag.
+const coverageBuild = process.env.E2E_COVERAGE === "1";
+
 const nextConfig: NextConfig = {
+  ...(coverageBuild && {
+    distDir: ".next-coverage",
+    productionBrowserSourceMaps: true,
+    experimental: { serverSourceMaps: true },
+    turbopack: { root: __dirname },
+    // The typecheck Gate has already run.
+    typescript: { ignoreBuildErrors: true },
+  }),
+
   // The deployed commit, inlined at build time for /api/version.
   env: { BUILD_COMMIT_REF: process.env.COMMIT_REF || "local" },
 
@@ -40,6 +54,9 @@ export default withSentryConfig(nextConfig, {
   // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
   // side errors will fail.
   tunnelRoute: "/monitoring",
+
+  // The coverage build never uploads source maps (nor deletes them after).
+  sourcemaps: { disable: coverageBuild },
 
   webpack: {
     // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)

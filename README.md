@@ -28,10 +28,16 @@ This runs, in order, and stops at the first failure:
 1. **lint**: `eslint --max-warnings 0`
 2. **typecheck**: `next typegen` then `tsc --noEmit`
 3. **build**: `next build`
-4. **e2e**: the Playwright suite against `next start`. The browser runs in the official Playwright Docker image, pinned to the same version as `@playwright/test`, so rendering is identical on every machine. Retries are off, and `test.only` fails the run.
+4. **e2e**: the Playwright suite against `next start` of a separate coverage build, then a coverage report. The browser runs in the official Playwright Docker image, pinned to the same version as `@playwright/test`, so rendering is identical on every machine. Retries are off, and `test.only` fails the run.
 
 Arguments after `yarn gates` go to Playwright, for example `yarn gates e2e/smoke.spec.ts`.
 
 To run the e2e tests against a build you already have, with a local browser instead of the Docker one: `yarn e2e`. Run `npx playwright install chromium` once first.
 
 e2e tests import `test` from `e2e/fixtures.ts`, which blocks every request to GoatCounter and Sentry, so tests never reach production analytics or error monitoring.
+
+### Coverage
+
+The e2e Gate measures which app source the tests run, from three places: the browser, `next start` (including the OG route) and `next build` (pages and metadata routes that are prerendered). It prints a per-file table and writes an HTML report to `coverage/index.html`. No threshold is enforced yet.
+
+The coverage build adds source maps and goes to `.next-coverage/`. It is never deployed, since Netlify builds without `E2E_COVERAGE`, and it never uploads source maps to Sentry. The research behind this setup is on the `research/e2e-code-coverage` branch.
