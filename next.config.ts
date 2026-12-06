@@ -2,6 +2,9 @@ import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The deployed commit, inlined at build time for /api/version.
+  env: { BUILD_COMMIT_REF: process.env.COMMIT_REF || "local" },
+
   // ADR 0002: share pages and their preview images carry the shared URL, which
   // may contain private tokens, so search engines must never index them. The
   // header also covers crawlers that see the robots meta tag late (streamed).
