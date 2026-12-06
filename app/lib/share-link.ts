@@ -15,7 +15,7 @@ export interface DecodedShareLink extends UrlBreakdown {
  * Throws URIError on a malformed percent-escape (existing behaviour, which
  * renders a 500; the "malformed Share link" Required flow replaces it).
  */
-export function decodeShareLinkPayload(data: string): string | null {
+function decodeShareLinkPayload(data: string): string | null {
   return decodeUrl(decodeURIComponent(data));
 }
 
