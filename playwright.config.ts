@@ -16,7 +16,8 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: true,
   retries: 0,
-  reporter: [["list"]],
+  // The Required flows reporter is a Gate: see e2e/required-flows.ts.
+  reporter: [["list"], ["./e2e/required-flows-reporter.ts"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",

@@ -7,7 +7,8 @@
 #   3. build       next build (production)
 #   4. e2e         a separate coverage build, Playwright against its `next start`
 #                  (browser in the pinned image), then the coverage report
-#                  (coverage/index.html; no threshold yet)
+#                  (coverage/index.html; no threshold yet). A full run also
+#                  needs a passing test for every Required flow.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -66,6 +67,8 @@ if [[ "$browser_up" != true ]]; then
   exit 1
 fi
 
+# A full run (no test filter) must include a passing test for every Required flow.
+if [[ $# -eq 0 ]]; then export REQUIRED_FLOWS_GATE=1; fi
 PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
 
 node e2e/coverage/report.mjs

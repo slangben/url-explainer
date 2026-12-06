@@ -39,6 +39,20 @@ class UrlLibraryDB extends Dexie {
 
 export const db = new UrlLibraryDB();
 
+let availability: Promise<boolean> | null = null;
+
+/**
+ * Whether the Library can be used in this browser. It lives in IndexedDB,
+ * which some browsers lack or block (private modes, locked-down profiles).
+ */
+export function isLibraryAvailable(): Promise<boolean> {
+  availability ??= db.open().then(
+    () => true,
+    () => false,
+  );
+  return availability;
+}
+
 export function flattenDirs(
   dirs: DirRow[],
   parentId: number | null = null,
