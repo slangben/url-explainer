@@ -12,11 +12,24 @@ import {
 import { exportFolder, exportUrl, importBundle } from "../lib/transfer";
 import { UrlSegment } from "../lib/types";
 import { useLibraryAvailable } from "../lib/use-library-available";
+import { ANALYTICS_EVENTS, trackEvent } from "../lib/analytics";
 
 interface LibraryProps {
   onLoad: (data: { originalUrl: string; segments: UrlSegment[] }) => void;
   open: boolean;
   onClose: () => void;
+}
+
+// ─── Library actions that are measured ───────────────────────────────────────
+
+async function createFolder(parentId: number | null) {
+  await db.directories.add({ name: "New Folder", parentId, createdAt: Date.now() });
+  trackEvent(ANALYTICS_EVENTS.folderCreated);
+}
+
+async function moveUrl(id: number, directoryId: number | null) {
+  await db.savedUrls.update(id, { directoryId });
+  trackEvent(ANALYTICS_EVENTS.urlMoved);
 }
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -96,7 +109,7 @@ function UrlItem({
   const handleLoad = () => onLoad({ originalUrl: url.originalUrl, segments: url.segments });
 
   const handleMove = async (dirId: number | null) => {
-    await db.savedUrls.update(url.id, { directoryId: dirId });
+    await moveUrl(url.id, dirId);
     setOpenMenuId(null);
     setShowMoveTo(false);
   };
@@ -264,7 +277,7 @@ function DirectoryNode({
   };
 
   const handleAddSubfolder = async () => {
-    await db.directories.add({ name: "New Folder", parentId: dir.id, createdAt: Date.now() });
+    await createFolder(dir.id);
     setExpanded(true);
     setOpenMenuId(null);
   };
@@ -274,7 +287,7 @@ function DirectoryNode({
     e.stopPropagation();
     setDragOver(false);
     if (draggingUrlId != null) {
-      await db.savedUrls.update(draggingUrlId, { directoryId: dir.id });
+      await moveUrl(draggingUrlId, dir.id);
       setDraggingUrlId(null);
     }
   };
@@ -443,6 +456,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
   const handleExportCopy = async () => {
     if (!exportKey) return;
     await navigator.clipboard.writeText(exportKey);
+    trackEvent(ANALYTICS_EVENTS.exportKeyCopied);
     setExportCopied(true);
     setTimeout(() => setExportCopied(false), 2000);
   };
@@ -457,6 +471,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
     setImportStatus(null);
     try {
       const { dirs, urls } = await importBundle(importKey);
+      trackEvent(ANALYTICS_EVENTS.exportKeyImported);
       const parts = [];
       if (dirs > 0) parts.push(`${dirs} folder${dirs !== 1 ? "s" : ""}`);
       parts.push(`${urls} URL${urls !== 1 ? "s" : ""}`);
@@ -488,7 +503,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
     e.preventDefault();
     setUncatDragOver(false);
     if (draggingUrlId != null) {
-      await db.savedUrls.update(draggingUrlId, { directoryId: null });
+      await moveUrl(draggingUrlId, null);
       setDraggingUrlId(null);
     }
   };
@@ -523,7 +538,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
           </button>
           <button
             title="New folder"
-            onClick={() => db.directories.add({ name: "New Folder", parentId: null, createdAt: Date.now() })}
+            onClick={() => createFolder(null)}
             className="rounded p-1 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-300 dark:hover:bg-zinc-800 transition-colors"
           >
             <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

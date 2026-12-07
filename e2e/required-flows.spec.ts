@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { ANALYTICS_EVENTS, type AnalyticsEvent } from "../app/lib/analytics";
+import type { Beacon } from "./analytics-gate";
 import { test, expect } from "./fixtures";
 import { requiredFlow, requiredFlowViolations, REQUIRED_FLOWS, REQUIRED_FLOW_PREFIX } from "./required-flows";
 
@@ -29,6 +31,13 @@ async function renameFolder(page: Page, from: string, to: string) {
   await input.fill(to);
   await input.press("Enter");
   await expect(library(page).getByText(to, { exact: true })).toBeVisible();
+}
+
+/** Expect `name`'s beacon to have been sent exactly `times` times (it's intercepted, never sent). */
+async function expectEvent(beacons: Beacon[], name: AnalyticsEvent, times = 1) {
+  await expect
+    .poll(() => beacons.filter((b) => b.event && b.path === name).length, { message: `"${name}" beacons` })
+    .toBe(times);
 }
 
 /** Record clipboard writes instead of touching the real clipboard. */
@@ -85,7 +94,7 @@ test(requiredFlow("save it to the Library"), async ({ page }) => {
   await expect(library(page).getByText("Blog link")).toBeVisible();
 });
 
-test(requiredFlow("folders: create, nest, move"), async ({ page }) => {
+test(requiredFlow("folders: create, nest, move"), async ({ page, beacons }) => {
   await page.goto("/");
 
   // Create a folder, and a subfolder inside it.
@@ -94,6 +103,7 @@ test(requiredFlow("folders: create, nest, move"), async ({ page }) => {
   await library(page).getByRole("button", { name: "Actions for Docs" }).click();
   await library(page).getByRole("button", { name: "New subfolder" }).click();
   await renameFolder(page, "New Folder", "Guides");
+  await expectEvent(beacons, ANALYTICS_EVENTS.folderCreated, 2);
 
   // Move a saved URL into the subfolder.
   await parse(page, "example.com/docs/start");
@@ -101,6 +111,7 @@ test(requiredFlow("folders: create, nest, move"), async ({ page }) => {
   await library(page).getByRole("button", { name: "Actions for Getting started" }).click();
   await library(page).getByRole("button", { name: "Move to" }).click();
   await library(page).getByRole("group", { name: "Move to folder" }).getByRole("button", { name: "Guides" }).click();
+  await expectEvent(beacons, ANALYTICS_EVENTS.urlMoved);
 
   // After a reload, collapsing Docs hides both the subfolder and the URL...
   await page.reload();
@@ -119,8 +130,9 @@ test(requiredFlow("folders: create, nest, move"), async ({ page }) => {
   await expect(saved).toBeHidden();
 });
 
-test(requiredFlow("Export key out and back in"), async ({ page }) => {
+test(requiredFlow("Export key out and back in"), async ({ page, beacons }) => {
   page.on("dialog", (dialog) => dialog.accept());
+  const copied = await recordClipboard(page);
   await page.goto("/");
 
   await library(page).getByRole("button", { name: "New folder" }).click();
@@ -137,6 +149,9 @@ test(requiredFlow("Export key out and back in"), async ({ page }) => {
   await library(page).getByRole("button", { name: "Export key" }).click();
   const key = await library(page).getByRole("textbox", { name: "Export key" }).inputValue();
   expect(key.length).toBeGreaterThan(20);
+  await library(page).getByRole("button", { name: "Copy key" }).click();
+  expect(await copied()).toEqual([key]);
+  await expectEvent(beacons, ANALYTICS_EVENTS.exportKeyCopied);
   await library(page).getByRole("button", { name: "Done" }).click();
   await library(page).getByRole("button", { name: "Actions for Work" }).click();
   await library(page).getByRole("button", { name: "Delete" }).click();
@@ -147,6 +162,7 @@ test(requiredFlow("Export key out and back in"), async ({ page }) => {
   await library(page).getByPlaceholder("Paste export key…").fill(key);
   await library(page).getByRole("button", { name: "Import", exact: true }).click();
   await expect(library(page).getByText("Imported 1 folder and 1 URL.")).toBeVisible();
+  await expectEvent(beacons, ANALYTICS_EVENTS.exportKeyImported);
   await expect(library(page).getByText("Work", { exact: true })).toBeVisible();
   await library(page).getByText("Report").click();
   await expect(page.getByPlaceholder(URL_INPUT)).toHaveValue("https://example.com/report?q=1");
@@ -188,7 +204,7 @@ test(requiredFlow("copy button"), async ({ page }) => {
   expect(await copied()).toEqual([url, `# ${url}\n\n| Segment | Value | Description |\n|---------|-------|-------------|\n| Param | \`lang\` = \`en\` | Language |`]);
 });
 
-test(requiredFlow("theme toggle"), async ({ page }) => {
+test(requiredFlow("theme toggle"), async ({ page, beacons }) => {
   await page.goto("/");
   const html = page.locator("html");
   const toggle = page.getByTitle(/Switch to (dark|light) mode/);
@@ -197,6 +213,7 @@ test(requiredFlow("theme toggle"), async ({ page }) => {
   await toggle.click();
   await expect(html).toHaveClass(startDark ? /light/ : /dark/);
   await expect(toggle).toHaveAttribute("title", startDark ? "Switch to dark mode" : "Switch to light mode");
+  await expectEvent(beacons, ANALYTICS_EVENTS.themeToggled);
 
   // The choice survives a reload.
   await page.reload();
