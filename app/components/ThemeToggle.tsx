@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { ANALYTICS_EVENTS, trackEvent } from "../lib/analytics";
 
 // The theme lives in the <html> class (set by the inline script before
 // hydration), so the button subscribes to that class instead of copying it
@@ -21,6 +22,7 @@ export default function ThemeToggle() {
     document.documentElement.classList.toggle("dark", next);
     document.documentElement.classList.toggle("light", !next);
     localStorage.setItem("theme", next ? "dark" : "light");
+    trackEvent(ANALYTICS_EVENTS.themeToggled);
   };
 
   return (

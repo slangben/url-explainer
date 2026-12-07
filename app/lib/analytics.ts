@@ -18,7 +18,14 @@ export const ANALYTICS_EVENTS = {
   explainYourOwnUrlClicked: "Explain your own URL clicked",
   sharedUrlCopied: "Shared URL copied",
   sharedUrlCopiedAsMarkdown: "Shared URL copied as Markdown",
+  folderCreated: "Folder created",
+  urlMoved: "URL moved",
+  exportKeyCopied: "Export key copied",
+  exportKeyImported: "Export key imported",
+  themeToggled: "Theme toggled",
 } as const;
+
+export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
 
 /** Every page path that may be reported. Share pages report their format label. */
 export const ANALYTICS_PATHS = ["/", "/s/:v2", "/s/:legacy", "/s/:invalid"] as const;
@@ -28,4 +35,23 @@ export type AnalyticsPath = (typeof ANALYTICS_PATHS)[number];
 /** The path a share page reports: its Share link format, never its data. */
 export function sharePagePath(format: ShareLinkFormat | null): AnalyticsPath {
   return format ? `/s/:${format}` : "/s/:invalid";
+}
+
+/** The parts of count.js's `window.goatcounter` the app uses. */
+export interface GoatCounter {
+  count?: (vars: { path: string; title: string; referrer: string; event?: boolean }) => void;
+  bind_events?: () => void;
+}
+
+export function goatcounter(): GoatCounter | undefined {
+  return (window as unknown as { goatcounter?: GoatCounter }).goatcounter;
+}
+
+/**
+ * Sends a registered event once the action it names has happened. For a plain
+ * click, a `data-goatcounter-click` attribute is enough. Dropped if count.js
+ * hasn't loaded (or is blocked).
+ */
+export function trackEvent(name: AnalyticsEvent) {
+  goatcounter()?.count?.({ path: name, title: name, referrer: "", event: true });
 }

@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import type { AnalyticsPath } from "../lib/analytics";
-
-interface GoatCounter {
-  count?: (vars: { path: string; title: string; referrer: string }) => void;
-  bind_events?: () => void;
-}
+import { goatcounter, type AnalyticsPath } from "../lib/analytics";
 
 /**
  * Counts one pageview under a registered path, and binds click events.
@@ -22,7 +17,7 @@ export default function Pageview({ path }: { path: AnalyticsPath }) {
     let timer: ReturnType<typeof setTimeout>;
 
     const send = () => {
-      const gc = (window as unknown as { goatcounter?: GoatCounter }).goatcounter;
+      const gc = goatcounter();
       if (!gc?.count || !gc.bind_events) {
         // count.js loads async (and may be blocked); give up after ~10s.
         if (++tries < 100) timer = setTimeout(send, 100);
