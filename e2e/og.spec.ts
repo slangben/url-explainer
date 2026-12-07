@@ -45,3 +45,14 @@ test("an invalid Share link gets the fallback preview", async ({ request }) => {
   // Any undecodable data renders the same fallback image.
   expect(fallback.equals(await ogImage(request, "@@@@"))).toBe(true);
 });
+
+test("a Share link the renderer can't draw still gets a preview image", async ({ request }) => {
+  // Arabic: the font next/og fetches for it uses an OpenType feature satori rejects.
+  const arabic = segments.map((s) => (s.type === "hash" ? { ...s, description: "وصف باللغة العربية" } : s));
+  expect((await ogImage(request, v2(arabic))).length).toBeGreaterThan(0);
+});
+
+test("a Share link with more segments than fit still gets a preview image", async ({ request }) => {
+  const many = "https://example.com/a/b/c/d?e=1&f=2&g=3#h";
+  expect((await ogImage(request, encodeUrl(many))).length).toBeGreaterThan(0);
+});

@@ -2,7 +2,8 @@ import { ImageResponse } from "next/og";
 import { decodeShareLink } from "@/app/lib/share-link";
 import { getSegmentColorHex, sortSegments } from "@/app/lib/segment-colors";
 import { colorizeUrl } from "@/app/lib/colorize-url";
-import { UrlSegment } from "@/app/lib/types";
+import { UrlBreakdown, UrlSegment } from "@/app/lib/types";
+import * as Sentry from "@sentry/nextjs";
 
 export const runtime = "edge";
 
@@ -13,29 +14,44 @@ export async function GET(
   const { data } = await params;
   // Any Share link format: v2 carries its URL and annotated segments.
   const breakdown = decodeShareLink(data);
+  if (!breakdown) return messageImage("Invalid URL breakdown");
 
-  if (!breakdown) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#fafafa",
-            fontSize: 32,
-            color: "#71717a",
-          }}
-        >
-          Invalid URL breakdown
-        </div>
-      ),
-      { width: 1200, height: 630 }
-    );
+  // Rendered up front, so a failure can still get an image. Satori can't
+  // render every script: for Arabic, say, the font next/og fetches uses an
+  // OpenType feature it doesn't support.
+  try {
+    const image = breakdownImage(breakdown);
+    return new Response(await image.arrayBuffer(), { status: image.status, headers: image.headers });
+  } catch (error) {
+    Sentry.captureException(error);
+    return messageImage("URL Explainer");
   }
+}
 
+/** A plain card with one line of Latin text, which always renders. */
+function messageImage(message: string) {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#fafafa",
+          fontSize: 32,
+          color: "#71717a",
+        }}
+      >
+        {message}
+      </div>
+    ),
+    { width: 1200, height: 630 }
+  );
+}
+
+function breakdownImage(breakdown: UrlBreakdown) {
   const allVisible = sortSegments(breakdown.segments).filter(
     (s) => s.type !== "protocol" && s.type !== "host"
   );
@@ -165,7 +181,8 @@ export async function GET(
 
         {hasMore && (
           <div style={{ fontSize: 14, color: "#a1a1aa", marginTop: "8px" }}>
-            +{allVisible.length - visible.length} more segments
+            {/* One text node: satori rejects a div with several children unless it's display: flex. */}
+            {`+${allVisible.length - visible.length} more segments`}
           </div>
         )}
       </div>

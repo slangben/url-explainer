@@ -18,6 +18,13 @@ export default defineConfig({
   retries: 0,
   // The Required flows reporter is a Gate: see e2e/required-flows.ts.
   reporter: [["list"], ["./e2e/required-flows-reporter.ts"]],
+  // Snapshots are rendered in the pinned image, so one set serves every machine.
+  snapshotPathTemplate: "{testDir}/__snapshots__/{testFilePath}/{arg}{ext}",
+  expect: {
+    // The visual tolerance: at most 0.1% of pixels may differ.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.001 },
+    toMatchSnapshot: { maxDiffPixelRatio: 0.001 },
+  },
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",

@@ -40,6 +40,14 @@ e2e tests import `test` from `e2e/fixtures.ts`, which blocks every request to Go
 
 The Required flows are user journeys that must always have a passing e2e test. They're listed in `e2e/required-flows.ts`, and each one's test is titled with `requiredFlow(name)`, which gives `Required flow: <name>`. A full `yarn gates` run (no test filter) fails if any flow lacks a passing test. Renaming, removing or skipping one weakens a Gate.
 
+### Compatibility corpus
+
+`e2e/corpus/` holds synthetic Share links (legacy and v2) and Export keys (bundle version 1), frozen as the app produced them. `e2e/corpus.spec.ts` checks that each Share link's page shows its URL and descriptions and matches its snapshots: the page in light and dark, desktop and mobile, and the OG image. Each Export key must import to its expected Library contents.
+
+The corpus is grow-only: never remove an entry or change its data. Add an entry as a pasted literal instead. Expectations and snapshots change only with an intended change to how a link is shown.
+
+Snapshots live in `e2e/__snapshots__/` and are rendered by the browser in the pinned Docker image, so they only match there (`yarn e2e` with a local browser will differ). The tolerance is fixed in `playwright.config.ts`. After an intended visual change, update them with `yarn gates e2e/corpus.spec.ts --update-snapshots` and look at the new images before committing.
+
 ### Coverage
 
 The e2e Gate measures which app source the tests run, from three places: the browser, `next start` (including the OG route) and `next build` (pages and metadata routes that are prerendered). It prints a per-file table and writes an HTML report to `coverage/index.html`. No threshold is enforced yet.
