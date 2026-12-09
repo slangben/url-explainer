@@ -12,6 +12,11 @@
 #   5. machinery   the Autonomy machinery's test suite (node --test), against a
 #                  fake HTTP server and a stub `claude`. Its coverage is
 #                  reported, with no threshold.
+#
+# A full run (no arguments) also checks the e2e test count against
+# e2e/test-count, and, when it started on a clean tree and passed, records
+# HEAD as verified (in the git directory's autonomy-verified file, which the
+# merge-guard reads).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -27,6 +32,12 @@ if [[ "$(node -p 'process.versions.node.split(".")[0]')" != "24" ]]; then
   echo "Node 24 is required (found $(node --version)). Run 'nvm use' first." >&2
   exit 1
 fi
+
+full_run=false
+if [[ $# -eq 0 ]]; then full_run=true; fi
+start_head="$(git rev-parse HEAD)"
+clean_at_start=false
+if [[ -z "$(git status --porcelain)" ]]; then clean_at_start=true; fi
 
 step "lint"
 npx eslint --max-warnings 0
@@ -71,13 +82,33 @@ if [[ "$browser_up" != true ]]; then
   exit 1
 fi
 
-# A full run (no test filter) must include a passing test for every Required flow.
-if [[ $# -eq 0 ]]; then export REQUIRED_FLOWS_GATE=1; fi
+# A full run (no test filter) must include a passing test for every Required flow,
+# and exactly as many tests as e2e/test-count says.
+if [[ "$full_run" == true ]]; then
+  test_count="$(npx playwright test --list | sed -n 's/^Total: \([0-9]*\) tests.*/\1/p')"
+  expected_count="$(tr -d '[:space:]' < e2e/test-count)"
+  if [[ "$test_count" != "$expected_count" ]]; then
+    if [[ "$test_count" -gt "$expected_count" ]]; then
+      echo "The e2e suite has $test_count tests; raise e2e/test-count from $expected_count to $test_count." >&2
+    else
+      echo "The e2e suite has $test_count tests, fewer than the $expected_count in e2e/test-count. Removing tests weakens a Gate." >&2
+    fi
+    exit 1
+  fi
+  export REQUIRED_FLOWS_GATE=1
+fi
 PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
 
 node e2e/coverage/report.mjs
 
 step "machinery"
-npm run --silent machinery
+node --test --experimental-test-coverage --test-coverage-include='machinery/**' \
+  --test-coverage-exclude='machinery/test/**' 'machinery/**/*.test.ts'
+
+if [[ "$full_run" == true && "$clean_at_start" == true && -z "$(git status --porcelain)" \
+      && "$(git rev-parse HEAD)" == "$start_head" ]]; then
+  echo "$start_head" >> "$(git rev-parse --path-format=absolute --git-common-dir)/autonomy-verified"
+  echo "Recorded $start_head as verified."
+fi
 
 printf '\n\033[1;32mAll Gates passed.\033[0m\n'
