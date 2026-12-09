@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 import { CoverageReport } from "monocart-coverage-reports";
 import { Beacon, beaconViolation, parseBeacon } from "./analytics-gate";
 import { coverageOptions } from "./coverage/options.mjs";
@@ -80,14 +80,23 @@ export const test = base.extend<{ beacons: Beacon[]; sentry: SentryEnvelope[] }>
     });
     await page.route(SENTRY_DIRECT, (route) => route.abort("blockedbyclient"));
 
-    if (COLLECT_COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    if (COLLECT_COVERAGE) {
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      // When a document is replaced, V8 drops its scripts' counts, so take
+      // the coverage so far before every goto and reload.
+      for (const method of ["goto", "reload"] as const) {
+        const original = page[method].bind(page) as (...args: unknown[]) => Promise<unknown>;
+        (page as unknown as Record<string, unknown>)[method] = async (...args: unknown[]) => {
+          await addCoverage(await page.coverage.stopJSCoverage());
+          await page.coverage.startJSCoverage({ resetOnNavigation: false });
+          return original(...args);
+        };
+      }
+    }
 
     await provide(page);
 
-    if (COLLECT_COVERAGE) {
-      const coverage = await page.coverage.stopJSCoverage();
-      if (coverage.length > 0) await new CoverageReport(coverageOptions).add(coverage);
-    }
+    if (COLLECT_COVERAGE) await addCoverage(await page.coverage.stopJSCoverage());
 
     const violations = beacons
       .map((b) => ({ b, why: beaconViolation(b) }))
@@ -98,6 +107,11 @@ export const test = base.extend<{ beacons: Beacon[]; sentry: SentryEnvelope[] }>
 });
 
 export { expect };
+
+/** Add a page's browser coverage to the report (see e2e/coverage). */
+async function addCoverage(coverage: Awaited<ReturnType<Page["coverage"]["stopJSCoverage"]>>) {
+  if (coverage.length > 0) await new CoverageReport(coverageOptions).add(coverage);
+}
 
 /** Wait until at least `count` beacons have been recorded. */
 export async function waitForBeacons(beacons: Beacon[], count = 1) {

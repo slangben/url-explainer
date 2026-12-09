@@ -14,11 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NODE_ENV === "production"
-      ? "https://url-explainer.com"
-      : "http://localhost:3000"
-  ),
+  // Absolute URLs in metadata (OG images, canonical) always point at
+  // production, also from deploy previews and local runs.
+  metadataBase: new URL("https://url-explainer.com"),
   title: {
     default: "URL Explainer",
     template: "%s — URL Explainer",

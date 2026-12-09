@@ -3,6 +3,7 @@ import { decodeShareLink } from "@/app/lib/share-link";
 import { getSegmentColorHex, sortSegments } from "@/app/lib/segment-colors";
 import { colorizeUrl } from "@/app/lib/colorize-url";
 import { UrlBreakdown, UrlSegment } from "@/app/lib/types";
+import { splitParam } from "@/app/lib/url-parser";
 import * as Sentry from "@sentry/nextjs";
 
 export const runtime = "edge";
@@ -128,9 +129,7 @@ function breakdownImage(breakdown: UrlBreakdown) {
           {visible.map((seg: UrlSegment, i: number) => {
             const colors = getSegmentColorHex(seg, breakdown.segments);
             const isParam = seg.type === "search-param";
-            const eqIdx = seg.value.indexOf("=");
-            const paramKey = isParam ? (eqIdx === -1 ? seg.value : seg.value.slice(0, eqIdx)) : "";
-            const paramVal = isParam ? (eqIdx === -1 ? "" : seg.value.slice(eqIdx + 1)) : "";
+            const [paramKey, paramVal] = splitParam(seg.value);
 
             return (
               <div

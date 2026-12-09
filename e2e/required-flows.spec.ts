@@ -1,56 +1,10 @@
-import type { Page } from "@playwright/test";
-import { ANALYTICS_EVENTS, type AnalyticsEvent } from "../app/lib/analytics";
-import type { Beacon } from "./analytics-gate";
+import { ANALYTICS_EVENTS } from "../app/lib/analytics";
 import { test, expect } from "./fixtures";
+import { URL_INPUT, expectEvent, library, parse, recordClipboard, renameFolder, saveToLibrary } from "./helpers";
 import { requiredFlow, requiredFlowViolations, REQUIRED_FLOWS, REQUIRED_FLOW_PREFIX } from "./required-flows";
 
 // One test per Required flow (see required-flows.ts). Renaming or removing one
 // fails the Gate.
-
-const URL_INPUT = "example.com/path?key=value#section";
-
-async function parse(page: Page, url: string) {
-  await page.getByPlaceholder(URL_INPUT).fill(url);
-  await page.getByRole("button", { name: "Parse" }).click();
-}
-
-async function saveToLibrary(page: Page, title: string) {
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByPlaceholder("Title").fill(title);
-  await page.getByRole("button", { name: "Save", exact: true }).last().click();
-  await expect(library(page).getByText(title)).toBeVisible();
-}
-
-const library = (page: Page) => page.getByRole("complementary");
-
-/** Rename the Library folder currently called `from`. */
-async function renameFolder(page: Page, from: string, to: string) {
-  await library(page).getByRole("button", { name: `Actions for ${from}` }).click();
-  await library(page).getByRole("button", { name: "Rename" }).click();
-  const input = library(page).getByRole("textbox", { name: "Folder name" });
-  await input.fill(to);
-  await input.press("Enter");
-  await expect(library(page).getByText(to, { exact: true })).toBeVisible();
-}
-
-/** Expect `name`'s beacon to have been sent exactly `times` times (it's intercepted, never sent). */
-async function expectEvent(beacons: Beacon[], name: AnalyticsEvent, times = 1) {
-  await expect
-    .poll(() => beacons.filter((b) => b.event && b.path === name).length, { message: `"${name}" beacons` })
-    .toBe(times);
-}
-
-/** Record clipboard writes instead of touching the real clipboard. */
-async function recordClipboard(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { copied: string[] };
-    w.copied = [];
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async (text: string) => void w.copied.push(text) },
-    });
-  });
-  return () => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
-}
 
 test(requiredFlow("annotate a URL"), async ({ page }) => {
   await page.goto("/");
@@ -183,8 +137,9 @@ test(requiredFlow("create a Share link and open it"), async ({ page }) => {
   await expect(page.getByText("The docs section")).toBeVisible();
 });
 
-test(requiredFlow("copy button"), async ({ page }) => {
+test(requiredFlow("copy button"), async ({ page, beacons }) => {
   const copied = await recordClipboard(page);
+  await page.clock.install();
   const url = "https://example.com/docs?lang=en";
   const v2 = Buffer.from(
     JSON.stringify({
@@ -196,28 +151,50 @@ test(requiredFlow("copy button"), async ({ page }) => {
   await page.goto(`/s/${v2}`);
 
   // The icon button copies the URL itself...
-  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  const copyUrl = page.getByRole("button", { name: "Copy", exact: true });
+  await copyUrl.click();
   await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+  await expectEvent(beacons, ANALYTICS_EVENTS.sharedUrlCopied);
+  await page.clock.runFor(2_000);
+  await expect(copyUrl).toBeVisible();
+
   // ...and "Copy as Markdown" copies the annotated breakdown.
-  await page.getByRole("button", { name: "Copy as Markdown" }).click();
+  const copyMarkdown = page.getByRole("button", { name: "Copy as Markdown" });
+  await copyMarkdown.click();
+  await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+  await expectEvent(beacons, ANALYTICS_EVENTS.sharedUrlCopiedAsMarkdown);
+  await page.clock.runFor(2_000);
+  await expect(copyMarkdown).toBeVisible();
 
   expect(await copied()).toEqual([url, `# ${url}\n\n| Segment | Value | Description |\n|---------|-------|-------------|\n| Param | \`lang\` = \`en\` | Language |`]);
 });
 
 test(requiredFlow("theme toggle"), async ({ page, beacons }) => {
+  // Starts from the OS preference: light here.
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const html = page.locator("html");
-  const toggle = page.getByTitle(/Switch to (dark|light) mode/);
-  const startDark = (await html.getAttribute("class"))?.includes("dark") ?? false;
+  // Only the button for the current theme is shown.
+  const toggle = page.getByRole("button", { name: /Switch to (dark|light) mode/ });
+  await expect(html).toHaveClass("light");
+  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
 
   await toggle.click();
-  await expect(html).toHaveClass(startDark ? /light/ : /dark/);
-  await expect(toggle).toHaveAttribute("title", startDark ? "Switch to dark mode" : "Switch to light mode");
+  await expect(html).toHaveClass("dark");
+  await expect(toggle).toHaveAccessibleName("Switch to light mode");
   await expectEvent(beacons, ANALYTICS_EVENTS.themeToggled);
 
-  // The choice survives a reload.
+  // The choice survives a reload, and overrides the OS preference.
   await page.reload();
-  await expect(html).toHaveClass(startDark ? /light/ : /dark/);
+  await expect(html).toHaveClass("dark");
+
+  // And back.
+  await toggle.click();
+  await expect(html).toHaveClass("light");
+  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(html).toHaveClass("light");
 });
 
 test(requiredFlow("a malformed Share link shows the fallback"), async ({ page, request }) => {

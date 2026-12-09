@@ -37,14 +37,18 @@ export function sharePagePath(format: ShareLinkFormat | null): AnalyticsPath {
   return format ? `/s/:${format}` : "/s/:invalid";
 }
 
-/** The parts of count.js's `window.goatcounter` the app uses. */
+/**
+ * The parts of count.js's `window.goatcounter` the app uses. The root layout
+ * creates the object before anything else runs; count.js adds `count` and
+ * `bind_events` (together) once it has loaded, which it may never do.
+ */
 export interface GoatCounter {
   count?: (vars: { path: string; title: string; referrer: string; event?: boolean }) => void;
   bind_events?: () => void;
 }
 
-export function goatcounter(): GoatCounter | undefined {
-  return (window as unknown as { goatcounter?: GoatCounter }).goatcounter;
+export function goatcounter(): GoatCounter {
+  return (window as unknown as { goatcounter: GoatCounter }).goatcounter;
 }
 
 /**
@@ -53,5 +57,5 @@ export function goatcounter(): GoatCounter | undefined {
  * hasn't loaded (or is blocked).
  */
 export function trackEvent(name: AnalyticsEvent) {
-  goatcounter()?.count?.({ path: name, title: name, referrer: "", event: true });
+  goatcounter().count?.({ path: name, title: name, referrer: "", event: true });
 }

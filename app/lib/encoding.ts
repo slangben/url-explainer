@@ -1,3 +1,6 @@
+// Share link data: UTF-8 text as URL-safe base64 without padding. The same
+// code runs in the browser (encoding) and on the server (decoding).
+
 function toUrlSafe(b64: string): string {
   return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -8,19 +11,16 @@ function fromUrlSafe(b64: string): string {
 }
 
 export function encodeUrl(url: string): string {
-  if (typeof window !== "undefined") {
-    return toUrlSafe(btoa(unescape(encodeURIComponent(url))));
-  }
-  return toUrlSafe(Buffer.from(url, "utf-8").toString("base64"));
+  let binary = "";
+  for (const byte of new TextEncoder().encode(url)) binary += String.fromCharCode(byte);
+  return toUrlSafe(btoa(binary));
 }
 
+/** The text, or null if it isn't base64. Invalid UTF-8 becomes U+FFFD. */
 export function decodeUrl(encoded: string): string | null {
   try {
-    const safe = fromUrlSafe(encoded);
-    if (typeof window !== "undefined") {
-      return decodeURIComponent(escape(atob(safe)));
-    }
-    return Buffer.from(safe, "base64").toString("utf-8");
+    const binary = atob(fromUrlSafe(encoded));
+    return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
   } catch {
     return null;
   }

@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { UrlSegment, UrlBreakdown } from "../lib/types";
-import { parseUrl } from "../lib/url-parser";
+import { parseUrl, splitParam } from "../lib/url-parser";
 import { encodeUrl } from "../lib/encoding";
 import { getSegmentColor, sortSegments } from "../lib/segment-colors";
 import { db, flattenDirs, type DirRow } from "../lib/db";
@@ -125,9 +125,8 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
     setCopied(false);
   };
 
-  const handleCopy = async () => {
-    if (!shareUrl) return;
-    await navigator.clipboard.writeText(shareUrl);
+  const handleCopy = async (url: string) => {
+    await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -196,9 +195,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                         {seg.type === "search-param" ? "Param" : seg.label}
                       </span>
                       {seg.type === "search-param" ? (() => {
-                        const eqIdx = seg.value.indexOf("=");
-                        const paramKey = eqIdx === -1 ? seg.value : seg.value.slice(0, eqIdx);
-                        const paramVal = eqIdx === -1 ? "" : seg.value.slice(eqIdx + 1);
+                        const [paramKey, paramVal] = splitParam(seg.value);
                         return (
                           <>
                             <input
@@ -308,7 +305,7 @@ export default function UrlEditor({ loadedBreakdown }: UrlEditorProps) {
                 />
                 <button
                   data-goatcounter-click={ANALYTICS_EVENTS.shareUrlCopied}
-                  onClick={handleCopy}
+                  onClick={() => handleCopy(shareUrl)}
                   className="shrink-0 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
                   {copied ? "Copied!" : "Copy"}

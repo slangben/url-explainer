@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import CopyButton from "./CopyButton";
 import { UrlSegment } from "../../lib/types";
+import { splitParam } from "../../lib/url-parser";
 import { decodeShareLink } from "../../lib/share-link";
 import { ANALYTICS_EVENTS, sharePagePath } from "../../lib/analytics";
 import Pageview from "../../components/Pageview";
@@ -54,9 +55,8 @@ function buildMarkdown(originalUrl: string, segments: UrlSegment[]): string {
     .filter((s) => s.type !== "protocol" && s.type !== "host")
     .map((s) => {
       const type = s.type === "search-param" ? "Param" : s.label;
-      const eqIdx = s.value.indexOf("=");
-      const value = s.type === "search-param" && eqIdx !== -1
-        ? `\`${s.value.slice(0, eqIdx)}\` = \`${s.value.slice(eqIdx + 1)}\``
+      const value = s.type === "search-param"
+        ? splitParam(s.value).map((part) => `\`${part}\``).join(" = ")
         : `\`${s.value}\``;
       return `| ${type} | ${value} | ${s.description} |`;
     });
@@ -75,9 +75,7 @@ function SegmentCard({ segment, allSegments }: { segment: UrlSegment; allSegment
           {segment.type === "search-param" ? "Param" : segment.label}
         </span>
         {segment.type === "search-param" ? (() => {
-          const eqIdx = segment.value.indexOf("=");
-          const key = eqIdx === -1 ? segment.value : segment.value.slice(0, eqIdx);
-          const val = eqIdx === -1 ? "" : segment.value.slice(eqIdx + 1);
+          const [key, val] = splitParam(segment.value);
           return (
             <span className="flex items-center gap-1 text-sm font-mono">
               <span>{key}</span>

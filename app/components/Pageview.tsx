@@ -18,13 +18,13 @@ export default function Pageview({ path }: { path: AnalyticsPath }) {
 
     const send = () => {
       const gc = goatcounter();
-      if (!gc?.count || !gc.bind_events) {
+      if (!gc.count) {
         // count.js loads async (and may be blocked); give up after ~10s.
         if (++tries < 100) timer = setTimeout(send, 100);
         return;
       }
       gc.count({ path, title: path, referrer: externalReferrer() });
-      gc.bind_events();
+      gc.bind_events!();
     };
 
     send();
@@ -36,10 +36,7 @@ export default function Pageview({ path }: { path: AnalyticsPath }) {
 
 /** The referrer, unless it's this site: our own URLs can be share pages. */
 function externalReferrer(): string {
+  // document.referrer is either empty or an absolute URL.
   if (!document.referrer) return "";
-  try {
-    return new URL(document.referrer).origin === window.location.origin ? "" : document.referrer;
-  } catch {
-    return "";
-  }
+  return new URL(document.referrer).origin === window.location.origin ? "" : document.referrer;
 }

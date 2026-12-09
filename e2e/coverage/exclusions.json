@@ -1,0 +1,6 @@
+{
+  "global-error": {
+    "reason": "Next renders the global error page only when the root layout itself throws. No route can make that happen without a deliberate fault in production code, and the page's only job is to report the error to Sentry and show a message.",
+    "files": ["app/global-error.tsx"]
+  }
+}

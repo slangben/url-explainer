@@ -63,6 +63,40 @@ test("a page reached from a share page doesn't report the share page as referrer
   expect(home?.referrer).toBe("");
 });
 
+test("a referrer from another site is reported", async ({ page, beacons }) => {
+  await page.goto("/", { referer: "https://news.example.org/some/post" });
+  await waitForBeacons(beacons);
+  expect(beacons.find((b) => !b.event)?.referrer).toBe("https://news.example.org/some/post");
+});
+
+for (const [after, counted] of [
+  [5_000, true],
+  [11_000, false],
+] as const) {
+  test(`count.js blocked for ${after / 1000}s: the page ${counted ? "still counts" : "has given up"}`, async ({ page, beacons }) => {
+    // Blocked (by an ad blocker, say), then loaded `after` ms later.
+    let blocked = true;
+    await page.route(/^https?:\/\/gc\.zgo\.at\/count\.js/, (route) => (blocked ? route.abort() : route.fallback()));
+    await page.clock.install();
+    await page.goto("/");
+    await page.clock.runFor(after);
+
+    blocked = false;
+    await page.evaluate(() => {
+      const script = document.createElement("script");
+      script.src = "https://gc.zgo.at/count.js";
+      script.dataset.goatcounter = "https://slangben.goatcounter.com/count";
+      document.head.append(script);
+    });
+    await page.waitForFunction(() => typeof (window as unknown as { goatcounter: { count?: unknown } }).goatcounter.count === "function");
+    await page.clock.runFor(1_000);
+
+    if (counted) await waitForBeacons(beacons);
+    else await page.waitForTimeout(1_000);
+    expect(beacons.filter((b) => !b.event).map((b) => b.path)).toEqual(counted ? ["/"] : []);
+  });
+}
+
 test("click events send their registered name", async ({ page, beacons }) => {
   await page.goto(`/s/${legacy}`);
   await waitForBeacons(beacons);
