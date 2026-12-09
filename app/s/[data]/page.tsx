@@ -1,10 +1,12 @@
 import { Metadata } from "next";
+import { after } from "next/server";
 import Link from "next/link";
 import CopyButton from "./CopyButton";
 import { UrlSegment } from "../../lib/types";
 import { splitParam } from "../../lib/url-parser";
 import { decodeShareLink } from "../../lib/share-link";
 import { ANALYTICS_EVENTS, sharePagePath } from "../../lib/analytics";
+import { countHit } from "../../lib/server-hits";
 import Pageview from "../../components/Pageview";
 import { getSegmentColor, getSegmentColorHex, sortSegments } from "../../lib/segment-colors";
 import { colorizeUrl } from "../../lib/colorize-url";
@@ -97,11 +99,13 @@ function SegmentCard({ segment, allSegments }: { segment: UrlSegment; allSegment
 export default async function SharePage({ params }: Props) {
   const { data } = await params;
   const breakdown = decodeShareLink(data);
+  // Counted on the server, once the page has been sent; the browser only
+  // reports clicks.
+  after(() => countHit(sharePagePath(breakdown?.format ?? null)));
 
   if (!breakdown) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">
-        <Pageview path={sharePagePath(null)} />
         <p className="text-zinc-500">Invalid or corrupted share link.</p>
       </div>
     );
@@ -110,7 +114,7 @@ export default async function SharePage({ params }: Props) {
   return (
     <div className="flex min-h-screen items-start justify-center bg-zinc-50 font-sans dark:bg-black">
       <main className="w-full max-w-3xl px-6 py-20">
-        <Pageview path={sharePagePath(breakdown.format)} />
+        <Pageview path={null} />
         <div className="mb-8 flex flex-col gap-2">
           <h1 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             url-explainer.com

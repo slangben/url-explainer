@@ -36,6 +36,8 @@ To run the e2e tests against a build you already have, with a local browser inst
 
 e2e tests import `test` from `e2e/fixtures.ts`, which blocks every request to GoatCounter and Sentry, so tests never reach production analytics or error monitoring.
 
+Share pages and their OG images are counted by the server (see `app/lib/server-hits.ts`), through GoatCounter's count API. It needs two server-only environment variables: `GOATCOUNTER_URL`, the site's base address, and `GOATCOUNTER_COUNT_TOKEN`, an API key that may only count. Without them every such Hit fails and is reported to Sentry, while the page itself is unaffected. In the e2e suite they point at a local fake (`e2e/fake-goatcounter.mjs`), and the tests that read it (`e2e/server-hits.spec.ts`) run alone after all others. To run just those: `yarn gates e2e/server-hits.spec.ts --no-deps`.
+
 ### Required flows
 
 The Required flows are user journeys that must always have a passing e2e test. They're listed in `e2e/required-flows.ts`, and each one's test is titled with `requiredFlow(name)`, which gives `Required flow: <name>`. A full `yarn gates` run (no test filter) fails if any flow lacks a passing test. Renaming, removing or skipping one weakens a Gate.

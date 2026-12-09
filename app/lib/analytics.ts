@@ -27,14 +27,31 @@ export const ANALYTICS_EVENTS = {
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
 
-/** Every page path that may be reported. Share pages report their format label. */
-export const ANALYTICS_PATHS = ["/", "/s/:v2", "/s/:legacy", "/s/:invalid"] as const;
+/**
+ * Every page path that may be reported. The home page counts itself in the
+ * browser. Share pages and their OG images are counted by the server (see
+ * server-hits), under their Share link format's label, never their data.
+ */
+export const ANALYTICS_PATHS = [
+  "/",
+  "/s/:v2",
+  "/s/:legacy",
+  "/s/:invalid",
+  "/s/:v2/og",
+  "/s/:legacy/og",
+  "/s/:invalid/og",
+] as const;
 
 export type AnalyticsPath = (typeof ANALYTICS_PATHS)[number];
 
-/** The path a share page reports: its Share link format, never its data. */
+/** The path a share page is counted under: its Share link format. */
 export function sharePagePath(format: ShareLinkFormat | null): AnalyticsPath {
   return format ? `/s/:${format}` : "/s/:invalid";
+}
+
+/** The path a share page's OG image is counted under. */
+export function ogImagePath(format: ShareLinkFormat | null): AnalyticsPath {
+  return `${sharePagePath(format)}/og` as AnalyticsPath;
 }
 
 /**
