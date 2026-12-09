@@ -1,0 +1,20 @@
+# The deploy watcher: judges the newest commit on main if it hasn't been
+# judged yet, and rolls back a bad deploy. Started every 5 minutes by
+# autonomy-deploy-watch.timer. Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer deploy watcher
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/deploy-watcher.ts
+EnvironmentFile=%h/.config/autonomy/env
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# Detecting (up to 30 min), the Sentry window (15 min) and, after a
+# rollback, the Fix run it starts (45 min, plus waiting for the run lock).
+TimeoutStartSec=3h
+KillMode=mixed
+TimeoutStopSec=5min

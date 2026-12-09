@@ -31,6 +31,7 @@ function repo() {
     "autonomy/owner-rules.md": "1. The site stays free and without ads.\n",
     "autonomy/merging": "off\n",
     "autonomy/runner.json": '{ "usageGate": true }\n',
+    "autonomy/deploy-watcher.json": '{ "sentryWindowMinutes": 15 }\n',
     "app/page.tsx": "export default function Page() {}\n",
   });
 }
@@ -44,6 +45,7 @@ describe("the Gate-guard on file edits", () => {
     "autonomy/owner-rules.md",
     "autonomy/merging",
     "autonomy/runner.json",
+    "autonomy/deploy-watcher.json",
     ".claude/settings.json",
     "scripts/gates.sh",
     "machinery/hooks/gate-guard.ts",
@@ -229,6 +231,7 @@ describe("the Gate-guard on shell commands", () => {
     "bash -c \"sed -i s/rules/none/ eslint.config.mjs\"",
     "cp /tmp/settings.json .claude/settings.json",
     "echo 0123abc >> .git/autonomy-verified",
+    "echo '{\"mode\":\"auto\"}' > ~/.local/state/autonomy/deploy-state.json",
     "node -e \"require('fs').writeFileSync('e2e/test-count', '1')\"",
     "sed -i 's/test(/test.skip(/' e2e/editor.spec.ts",
     "perl -pi -e 's/retries: 0/retries: 3/' some.config.ts",

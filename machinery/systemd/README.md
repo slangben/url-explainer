@@ -1,6 +1,7 @@
 # systemd user units
 
-`autonomy-run@.service` runs one Autonomy run of the loop named by its instance (`autonomy-run@improve.service` → `machinery/runner.ts --loop improve`). The loops' timers start it. They come with each loop.
+- `autonomy-run@.service` runs one Autonomy run of the loop named by its instance (`autonomy-run@improve.service` → `machinery/runner.ts --loop improve`). The loops' timers start it. They come with each loop.
+- `autonomy-deploy-watch.service` runs the deploy watcher; `autonomy-deploy-watch.timer` starts it every 5 minutes. Enable with `systemctl --user enable --now autonomy-deploy-watch.timer` after linking both. Before the first merge, let it run once: it judges the deploy that is live and makes it the last good one. Its state is `~/.local/state/autonomy/deploy-state.json`; after a failed rollback (`mode: "stuck"`, with an `autonomy:stuck` issue) it does nothing until you set `mode` back. For build logs in its Failure signals it uses the Netlify CLI (`netlify` on `PATH`, e.g. `npm i -g netlify-cli`); without it, signals carry Netlify's error message and admin link instead.
 
 What it expects on the home server (user `systemd`, with lingering on):
 
@@ -8,6 +9,6 @@ What it expects on the home server (user `systemd`, with lingering on):
   `git -C ~/url-explainer worktree add --detach ~/.local/share/autonomy/machinery origin/main`
 - `~/.local/share/autonomy/node`: a link to the Node 24 install, e.g.
   `ln -s "$(dirname "$(dirname "$(nvm which 24)")")" ~/.local/share/autonomy/node` (with corepack enabled, for `yarn`)
-- `~/.config/autonomy/env`: the secrets file (mode 0600), including `CLAUDE_CODE_OAUTH_TOKEN`. The unit removes `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the environment, so runs always use the subscription.
+- `~/.config/autonomy/env`: the secrets file (mode 0600), including `CLAUDE_CODE_OAUTH_TOKEN`; for the deploy watcher also `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`, `SENTRY_AUTH_TOKEN` and `GH_TOKEN`. The unit removes `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the environment, so runs always use the subscription.
 
 Install a unit by linking it: `systemctl --user link "$PWD/machinery/systemd/autonomy-run@.service"`. Runs write their log to `~/.local/state/autonomy/runs.jsonl` and their transcripts to `~/.local/state/autonomy/runs/`; the journal has the runner's own lines (`journalctl --user-unit 'autonomy-run@*'`).
