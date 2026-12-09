@@ -6,6 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bash, makeRepo, runCommand, write } from "./harness.ts";
@@ -61,6 +62,20 @@ test("the wired hooks stay out of the owner's own sessions", async () => {
   const repo = makeRepo({ "scripts/gates.sh": "eslint\n" });
   const results = await runWiredHooks(bash("sed -i s/eslint/true/ scripts/gates.sh && git push origin main"), repo.dir, { AUTONOMY_RUN: "" });
   for (const result of results) assert.equal(result.stdout, "");
+});
+
+test("a wired hook that crashes blocks the call (exit 2), rather than letting it through", () => {
+  const repo = makeRepo({ "README.md": "x\n" });
+  for (const command of hookCommands("Bash")) {
+    // Point the hook at a missing script, so node fails.
+    const result = spawnSync("sh", ["-c", command.replaceAll("$CLAUDE_PROJECT_DIR", join(repo.dir, "missing"))], {
+      input: JSON.stringify(bash("ls")),
+      env: { ...process.env, AUTONOMY_RUN: "1" },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 2, command);
+    assert.match(result.stderr, /failed, so the call is blocked/);
+  }
 });
 
 test("the settings hold an explicit allow list, with no catch-all and no default mode", () => {

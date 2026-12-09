@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; exec node \"$CLAUDE_PROJECT_DIR/machinery/hooks/gate-guard.ts\""
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/gate-guard.ts\" || { echo 'gate-guard failed, so the call is blocked.' >&2; exit 2; }"
           }
         ]
       },
@@ -38,15 +38,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; exec node \"$CLAUDE_PROJECT_DIR/machinery/hooks/merge-guard.ts\""
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/merge-guard.ts\" || { echo 'merge-guard failed, so the call is blocked.' >&2; exit 2; }"
           },
           {
             "type": "command",
-            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; exec node \"$CLAUDE_PROJECT_DIR/machinery/hooks/label-guard.ts\""
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/label-guard.ts\" || { echo 'label-guard failed, so the call is blocked.' >&2; exit 2; }"
           },
           {
             "type": "command",
-            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; exec node \"$CLAUDE_PROJECT_DIR/machinery/hooks/branch-guard.ts\""
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/branch-guard.ts\" || { echo 'branch-guard failed, so the call is blocked.' >&2; exit 2; }"
           }
         ]
       }

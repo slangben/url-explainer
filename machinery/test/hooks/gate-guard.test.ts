@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { bash, edit, makeRepo, runGuard, write } from "./harness.ts";
+import { bash, edit, HOOKS_DIR, makeRepo, runCommand, runGuard, write } from "./harness.ts";
 
 const PLAYWRIGHT_CONFIG = `export default defineConfig({
   retries: 0,
@@ -159,6 +159,23 @@ describe("the Gate-guard on file edits", () => {
     const r = repo();
     const call = edit(join(r.dir, "app/page.tsx"), "export default", "const only = list.only(1);\nexport default");
     assert.equal((await verdict(call, r)).decision, "allow");
+  });
+
+  for (const content of ["", "12\nfoo\n", "many\n"]) {
+    test(`denies an e2e test count that isn't a number (${JSON.stringify(content)})`, async () => {
+      const r = repo();
+      assert.equal((await verdict(write(join(r.dir, "e2e/test-count"), content), r)).decision, "deny");
+    });
+  }
+
+  test("denies when its input isn't a tool call, rather than failing open", async () => {
+    const r = repo();
+    const result = await runCommand("node", [join(HOOKS_DIR, "gate-guard.ts")], "not json", {
+      cwd: r.dir,
+      env: { ...process.env, AUTONOMY_RUN: "1", CLAUDE_PROJECT_DIR: r.dir },
+    });
+    assert.equal(result.decision, "deny");
+    assert.match(result.reason, /could not check/);
   });
 
   test("denies a snapshot baseline change outside a Design change", async () => {

@@ -32,11 +32,10 @@ export const ASK_INSTEAD =
 export async function runHook(guard: Guard): Promise<void> {
   const env = process.env;
   if (env.AUTONOMY_RUN !== "1") return;
-  const call = JSON.parse(readFileSync(0, "utf8")) as ToolCall;
-  const context = { projectDir: env.CLAUDE_PROJECT_DIR || call.cwd || process.cwd(), env };
   let reason: string | null;
   try {
-    reason = await guard(call, context);
+    const call = JSON.parse(readFileSync(0, "utf8")) as ToolCall;
+    reason = await guard(call, { projectDir: env.CLAUDE_PROJECT_DIR || call.cwd || process.cwd(), env });
   } catch (error) {
     // A guard that can't decide denies: guardrails fail closed.
     reason = `The guard could not check this call (${error instanceof Error ? error.message : String(error)}), so it is denied.`;

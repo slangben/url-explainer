@@ -63,7 +63,7 @@ export function weakenings(
       reasons.push(`${path} is ${rule.what}, which only the owner changes.`);
     } else if (rule.kind === "additions-only" && before !== null && (after === null || !onlyAddsLines(before, after))) {
       reasons.push(`${path} is ${rule.what}, a Gate definition file: only pure additions are allowed, and this ${after === null ? "deletes it" : "changes or removes existing lines"}.`);
-    } else if (rule.kind === "test-count" && before !== null && Number(after ?? 0) < Number(before)) {
+    } else if (rule.kind === "test-count" && before !== null && !(count(after) >= count(before))) {
       reasons.push(`${path} lowers the e2e test count from ${before.trim()} to ${(after ?? "nothing").trim()}: removing tests weakens a Gate.`);
     } else if (rule.kind === "snapshot" && !designChange) {
       reasons.push(`${path} is ${rule.what}, and baselines change only in a declared Design change (a \`Design-change: yes\` commit trailer or the \`design-change\` PR label).`);
@@ -76,6 +76,11 @@ export function weakenings(
     }
   }
   return reasons;
+}
+
+/** A test count file's number; NaN unless the file is exactly a number, so anything else counts as lowering it. */
+function count(text: string | null): number {
+  return text !== null && /^\s*\d+\s*$/.test(text) ? Number(text) : NaN;
 }
 
 /**
