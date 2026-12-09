@@ -62,6 +62,23 @@ Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fak
 
 Its caps are in `autonomy/runner.json`; set `usageGate` to `false` if Claude stops reporting usage. `machinery/systemd/` has the unit template and its install steps.
 
+### Improve run
+
+`machinery/improve.ts` runs on Sundays at 03:00. It starts with an SEO pass, a plain script that gathers:
+
+- Lighthouse SEO and performance, and Core Web Vitals, from PageSpeed Insights;
+- the structured data on the home page and a Share link;
+- Search Console queries and pages with many impressions but a low CTR;
+- the sitemaps, and URL Inspection of each URL in `sitemap.xml`.
+
+Then it starts up to 5 item runs, one Claude run each, with the `improve` skill:
+
+1. the owner's Requests;
+2. Ideas whose veto window (6 days) has passed without the `autonomy:vetoed` label or a close, best score first;
+3. open items, where the run picks dependency updates, then coverage, refactors and technical SEO, then a Design change or new Ideas, within the week's caps (3 Ideas, 1 Design change).
+
+A run with nothing to do says so and doesn't use up an item. Its settings are in `autonomy/improve.json`.
+
 ### Signal poller
 
 `machinery/poller.ts` runs every 12 hours and spends Claude usage only when there is work. It collects Failure signals: production broken and failed builds (from the deploy watcher), Sentry issues (ranked higher if first seen in the release in production), the Gates on `main` (skipped if the Gate runner already verified that commit), and Dependabot alerts. It also collects owner follow-ups: open Asks and Ideas where the owner commented last, and Requests (unmarked owner issues opened since `requestsSince`). It ranks them and starts one Fix run each, at most 2 per poll and 4 a day ("production broken" goes regardless). A signal seen failing again after 3 Fix runs is parked with an `autonomy:stuck` issue; it comes back after a week, or when related code changes on `main`, and its issue is closed when it clears. It also creates the `autonomy:*` labels. Its settings are in `autonomy/poller.json`, its state in `~/.local/state/autonomy/poller-state.json`.

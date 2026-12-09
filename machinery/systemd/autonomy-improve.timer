@@ -1,0 +1,11 @@
+# Sunday around 03:00, server time. A run missed while the server was off
+# runs at boot.
+[Unit]
+Description=URL Explainer Improve run, Sundays at 03:00
+
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

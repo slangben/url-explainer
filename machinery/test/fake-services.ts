@@ -14,8 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** The services, plus the site itself and one deploy's permalink (a stand-in for `deploy_ssl_url`). */
-export type Service = "netlify" | "sentry" | "goatcounter" | "search-console" | "google-token" | "github" | "site" | "permalink";
-const SERVICES: Service[] = ["netlify", "sentry", "goatcounter", "search-console", "google-token", "github", "site", "permalink"];
+export type Service = "netlify" | "sentry" | "goatcounter" | "search-console" | "google-token" | "github" | "pagespeed" | "site" | "permalink";
+const SERVICES: Service[] = ["netlify", "sentry", "goatcounter", "search-console", "google-token", "github", "pagespeed", "site", "permalink"];
 
 export interface RecordedRequest {
   service: Service;
@@ -120,6 +120,7 @@ export async function startFakeServices(): Promise<FakeServices> {
       SEARCH_CONSOLE_KEY_FILE: keyFile,
       GITHUB_API_URL: `${url}/github`,
       GH_TOKEN: "fake-github-token",
+      PAGESPEED_API_URL: `${url}/pagespeed`,
     },
     respond(service, method, path, responder) {
       if (!SERVICES.includes(service)) throw new Error(`unknown fake service ${service}`);

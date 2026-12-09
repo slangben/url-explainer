@@ -1,0 +1,17 @@
+{
+  "maxItems": 5,
+  "maxRuns": 8,
+  "ideasPerWeek": 3,
+  "designChangesPerWeek": 1,
+  "vetoWindowDays": 6,
+  "seo": {
+    "siteUrl": "https://url-explainer.com",
+    "searchConsoleSite": "sc-domain:url-explainer.com",
+    "pages": ["/"],
+    "days": 28,
+    "minImpressions": 20,
+    "maxCtr": 0.02,
+    "rows": 25,
+    "inspectUrls": 10
+  }
+}
