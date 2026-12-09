@@ -32,5 +32,5 @@
     ".next-coverage/types/**/*.ts",
     ".next-coverage/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next-coverage"]
+  "exclude": ["node_modules", ".next-coverage", "machinery"]
 }

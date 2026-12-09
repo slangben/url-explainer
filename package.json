@@ -10,8 +10,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p machinery",
     "e2e": "playwright test",
+    "machinery": "node --test --experimental-test-coverage --test-coverage-include='machinery/**' --test-coverage-exclude='machinery/test/**' 'machinery/**/*.test.ts'",
     "gates": "scripts/gates.sh"
   },
   "dependencies": {
