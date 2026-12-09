@@ -50,6 +50,8 @@ Snapshots live in `e2e/__snapshots__/` and are rendered by the browser in the pi
 
 ### Coverage
 
-The e2e Gate measures which app source the tests run, from three places: the browser, `next start` (including the OG route) and `next build` (pages and metadata routes that are prerendered). It prints a per-file table and writes an HTML report to `coverage/index.html`. No threshold is enforced yet.
+The e2e Gate measures which app source the tests run, from three places: the browser, `next start` (including the OG route) and `next build` (pages and metadata routes that are prerendered). It prints a per-file table and writes an HTML report to `coverage/index.html` (and `coverage/lcov.info` for tools).
 
-The coverage build adds source maps and goes to `.next-coverage/`. It is never deployed, since Netlify builds without `E2E_COVERAGE`, and it never uploads source maps to Sentry. The research behind this setup is on the `research/e2e-code-coverage` branch.
+The Gate fails unless every app source file is at 100% on lines, branches, functions and statements. Reach it with tests of real behavior, or by removing code that can't run. The only way to leave code out is an entry in `e2e/coverage/exclusions.json`, which gives a reason and is reviewed like code: a whole file is listed in its entry, and a part of a file is marked with a comment that names the entry, `/* v8 ignore next -- coverage-exclusion: <id> */`. Any `v8 ignore` (or `c8`, `istanbul`, `node:coverage`) comment without a known entry fails the Gate, and so does an entry nothing uses. Files that hold only types aren't counted.
+
+The coverage build adds source maps, isn't minified (the minifier merges functions, which then can't be mapped back) and goes to `.next-coverage/`. It is never deployed, since Netlify builds without `E2E_COVERAGE`, and it never uploads source maps to Sentry. The research behind this setup is on the `research/e2e-code-coverage` branch.

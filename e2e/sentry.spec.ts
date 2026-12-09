@@ -50,6 +50,22 @@ test("an error on a share page reaches Sentry without personal data or share dat
   }
 });
 
+test("an error still reaches Sentry after a cyclic object was logged", async ({ page, sentry }) => {
+  // Console calls become breadcrumbs, and scrubbing walks their arguments:
+  // here, an object that contains itself (any script on the page could log one).
+  await page.goto(`/s/${legacy}`);
+  await page.evaluate((path) => {
+    const state: Record<string, unknown> = { path };
+    state.self = state;
+    console.log(state);
+    setTimeout(() => {
+      throw new Error("e2e test error after a cyclic log");
+    });
+  }, `/s/${legacy}`);
+  await expect.poll(() => itemTypes(sentry), { timeout: 15_000 }).toContain("event");
+  for (const envelope of sentry) expect(envelope.raw).not.toContain(legacy);
+});
+
 test.describe("scrubbing share data", () => {
   test("replaces share data in any string, however deeply nested", () => {
     const v2 = Buffer.from(JSON.stringify({ v: 2, url: secretUrl, segments: [] })).toString("base64url");

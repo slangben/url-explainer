@@ -1,4 +1,4 @@
-// Sentry on the Node.js server. https://docs.sentry.io/platforms/javascript/guides/nextjs/
+// Sentry on the server: the Node.js runtime and the edge runtime (OG images) alike. https://docs.sentry.io/platforms/javascript/guides/nextjs/
 //
 // Privacy: no personal data and no share data (see sentry-scrub).
 // SENTRY_ENABLED=false switches it off (the e2e suite does, so test runs never

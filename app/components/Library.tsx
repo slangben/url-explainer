@@ -136,6 +136,7 @@ function UrlItem({
       </span>
 
       {/* Menu button */}
+      {/* Clicks in the menu (its padding too) mustn't load the URL. */}
       <div className="relative shrink-0" data-menu-container onClick={(e) => e.stopPropagation()}>
         <button
           aria-label={`Actions for ${url.title}`}
@@ -308,7 +309,7 @@ function DirectoryNode({
       >
         <button
           className="flex items-center gap-1 flex-1 min-w-0"
-          onClick={() => !renaming && setExpanded((v) => !v)}
+          onClick={() => setExpanded((v) => !v)}
           onDoubleClick={() => { setRenaming(true); setNewName(dir.name); }}
         >
           <ChevronIcon open={expanded} />
@@ -335,7 +336,7 @@ function DirectoryNode({
         </button>
 
         {/* Menu button */}
-        <div className="relative shrink-0" data-menu-container onClick={(e) => e.stopPropagation()}>
+        <div className="relative shrink-0" data-menu-container>
           <button
             aria-label={`Actions for ${dir.name}`}
             className={`rounded p-0.5 sm:opacity-0 group-hover:opacity-50 hover:!opacity-100 focus-visible:opacity-100 transition-opacity ${isMenuOpen ? "!opacity-100" : ""}`}
@@ -453,9 +454,8 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
     setExportCopied(false);
   };
 
-  const handleExportCopy = async () => {
-    if (!exportKey) return;
-    await navigator.clipboard.writeText(exportKey);
+  const handleExportCopy = async (key: string) => {
+    await navigator.clipboard.writeText(key);
     trackEvent(ANALYTICS_EVENTS.exportKeyCopied);
     setExportCopied(true);
     setTimeout(() => setExportCopied(false), 2000);
@@ -465,8 +465,8 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
     if (exportKey) exportTextareaRef.current?.select();
   }, [exportKey]);
 
+  // (The Import button is disabled while the key is empty.)
   const handleImport = async () => {
-    if (!importKey.trim()) return;
     setImporting(true);
     setImportStatus(null);
     try {
@@ -696,7 +696,7 @@ export default function Library({ onLoad, open, onClose }: LibraryProps) {
             />
             <div className="flex gap-2">
               <button
-                onClick={handleExportCopy}
+                onClick={() => handleExportCopy(exportKey)}
                 className="flex-1 rounded py-1.5 text-xs font-medium bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 transition-opacity"
               >
                 {exportCopied ? "Copied!" : "Copy key"}

@@ -10,7 +10,9 @@ const nextConfig: NextConfig = {
   ...(coverageBuild && {
     distDir: ".next-coverage",
     productionBrowserSourceMaps: true,
-    experimental: { serverSourceMaps: true },
+    // Unminified: the minifier inlines and merges functions, which then map
+    // back to no source function and count as never run.
+    experimental: { serverSourceMaps: true, turbopackMinify: false },
     turbopack: { root: __dirname },
     // The typecheck Gate has already run.
     typescript: { ignoreBuildErrors: true },

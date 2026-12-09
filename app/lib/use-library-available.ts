@@ -7,13 +7,8 @@ import { isLibraryAvailable } from "./db";
 export function useLibraryAvailable(): boolean | null {
   const [available, setAvailable] = useState<boolean | null>(null);
   useEffect(() => {
-    let current = true;
-    isLibraryAvailable().then((result) => {
-      if (current) setAvailable(result);
-    });
-    return () => {
-      current = false;
-    };
+    // (If the component has unmounted by then, React ignores the update.)
+    isLibraryAvailable().then(setAvailable);
   }, []);
   return available;
 }

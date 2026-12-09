@@ -90,3 +90,9 @@ export function parseUrl(raw: string): UrlSegment[] {
 
   return segments;
 }
+
+/** A query parameter segment's value, "name=value", split at the first "=". */
+export function splitParam(value: string): [name: string, value: string] {
+  const [name, ...rest] = value.split("=");
+  return [name, rest.join("=")];
+}

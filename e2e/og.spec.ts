@@ -56,3 +56,23 @@ test("a Share link with more segments than fit still gets a preview image", asyn
   const many = "https://example.com/a/b/c/d?e=1&f=2&g=3#h";
   expect((await ogImage(request, encodeUrl(many))).length).toBeGreaterThan(0);
 });
+
+test("a preview cuts long values and descriptions short", async ({ request }) => {
+  const long = encodeUrl(
+    JSON.stringify({
+      v: 2,
+      url: "https://example.com/",
+      segments: [
+        { id: "1", type: "pathname", label: "Path", value: "a-path-segment-longer-than-forty-characters", description: "" },
+        {
+          id: "2",
+          type: "search-param",
+          label: "Param",
+          value: "a_parameter_name_over_20=and-a-value-that-is-longer-than-thirty",
+          description: "A description that is longer than fifty characters, so it's cut",
+        },
+      ],
+    }),
+  );
+  expect(await ogImage(request, long)).toMatchSnapshot("long-values-og.png");
+});

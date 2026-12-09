@@ -95,13 +95,14 @@ function buildBundle(dirs: DirRow[], urls: UrlRow[]): ExportBundle {
     exportedAt: Date.now(),
     directories: dirs.map((dir) => ({
       exportId: idMap.get(dir.id)!,
-      // If parent isn't in the exported set it resolves to null → becomes a root folder on import
-      parentExportId: dir.parentId != null ? (idMap.get(dir.parentId) ?? null) : null,
+      // A parent outside the exported folders (or none) becomes null: a root folder on import.
+      parentExportId: idMap.get(dir.parentId as number) ?? null,
       name: dir.name,
       createdAt: dir.createdAt,
     })),
     urls: urls.map((url) => ({
-      directoryExportId: url.directoryId != null ? (idMap.get(url.directoryId) ?? null) : null,
+      // Only URLs inside the exported folders are exported.
+      directoryExportId: idMap.get(url.directoryId as number)!,
       title: url.title,
       originalUrl: url.originalUrl,
       segments: url.segments,
@@ -144,17 +145,15 @@ export async function importBundle(key: string): Promise<{ dirs: number; urls: n
 
   // Directories are ordered parent-first so we can resolve parentId in one pass
   for (const dir of bundle.directories) {
-    const parentId = dir.parentExportId != null
-      ? (exportIdToLocalId.get(dir.parentExportId) ?? null)
-      : null;
+    // No parent, or one the key doesn't contain: a root folder.
+    const parentId = exportIdToLocalId.get(dir.parentExportId as string) ?? null;
     const id = await db.directories.add({ name: dir.name, parentId, createdAt: dir.createdAt });
     exportIdToLocalId.set(dir.exportId, id as number);
   }
 
   for (const url of bundle.urls) {
-    const directoryId = url.directoryExportId != null
-      ? (exportIdToLocalId.get(url.directoryExportId) ?? null)
-      : null;
+    // No folder, or one the key doesn't contain: uncategorized.
+    const directoryId = exportIdToLocalId.get(url.directoryExportId as string) ?? null;
     await db.savedUrls.add({
       directoryId,
       title: url.title,
