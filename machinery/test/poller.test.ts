@@ -119,12 +119,15 @@ function setup(config: Partial<PollerConfig> = {}) {
   );
   const claude = scriptClaude([[{ emit: result({ text: "Done." }) }]]);
   let gatesFail = false;
+  let runnerBroken = false;
 
   return {
     github,
     stateDir,
     claude,
     failGates: (fail = true) => (gatesFail = fail),
+    /** The runner dies before it logs anything (its config is missing). */
+    breakRunner: () => (runnerBroken = true),
     /** The prompts of the runs started, in order. */
     prompts: () => claude.invocations().map((call) => call.args[call.args.indexOf("-p") + 1]),
     runLog: () => {
@@ -147,7 +150,7 @@ function setup(config: Partial<PollerConfig> = {}) {
           AUTONOMY_REPO: github.repo,
           AUTONOMY_STATE_DIR: stateDir,
           AUTONOMY_POLLER_CONFIG: configFile,
-          AUTONOMY_CONFIG: runnerConfig,
+          AUTONOMY_CONFIG: runnerBroken ? join(dir, "missing.json") : runnerConfig,
           ...(gatesFail ? { GATES_FAIL: "1" } : {}),
         },
       });
@@ -330,6 +333,41 @@ test("owner comments on open Asks and Ideas, and Requests, start follow-up runs;
   // Nothing new from the owner: no runs.
   await s.poll();
   assert.equal(s.prompts().length, 3);
+});
+
+test("follow-ups read every page of comments", async () => {
+  const s = setup();
+  const comments = Array.from({ length: 150 }, (_, n) => ({
+    body: n === 149 ? "One more thing" : n % 2 ? marked(`Reply ${n}`) : `Comment ${n}`,
+    created_at: new Date(Date.UTC(2026, 6, 1, 0, n)).toISOString(),
+  }));
+  fakeGitHub({ issues: [{ number: 20, title: "Ask: long thread", body: marked("May I?"), created_at: "2026-07-01T00:00:00Z", labels: ["autonomy:ask"] }] });
+  fake.respond("github", "GET", `${REPO}/issues/20/comments`, (r) => {
+    const page = Number(r.query.page ?? 1);
+    const size = Number(r.query.per_page ?? 30);
+    return { body: comments.slice((page - 1) * size, page * size) };
+  });
+  fakeSentry();
+
+  await s.poll();
+
+  assert.equal(s.prompts().length, 1);
+  assert.match(s.prompts()[0], /One more thing/);
+});
+
+test("a runner that dies without logging counts as a failed attempt, not as an older run's outcome", async () => {
+  const s = setup();
+  fakeGitHub();
+  fakeSentry([{ id: "7", title: "Error", lastSeen: LONG_AGO }]);
+  s.failGates();
+  // An old run of the same item, outside the day's cap, that was skipped for usage.
+  appendFileSync(join(s.stateDir, "runs.jsonl"), JSON.stringify({ loop: "fix", item: "signal-gates-main", outcome: "skipped-usage", start: LONG_AGO }) + "\n");
+  s.breakRunner();
+
+  await s.poll();
+
+  assert.equal(s.state().items["gates:main"].attempts, 1);
+  assert.equal(s.state().items["sentry:7"].attempts, 1, "the poll carried on");
 });
 
 test("the autonomy labels are created once", async () => {

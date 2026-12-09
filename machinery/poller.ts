@@ -242,7 +242,7 @@ class Poller {
   private async followUps(): Promise<Item[]> {
     type Issue = { number: number; title: string; body: string | null; created_at: string; labels: { name: string }[]; pull_request?: unknown };
     type Comment = { body: string; created_at: string };
-    const issues = (await this.github.get<Issue[]>(`/repos/${this.slug}/issues`, { state: "open", per_page: 100 })).filter((i) => !i.pull_request);
+    const issues = (await this.allPages<Issue>(`/repos/${this.slug}/issues`, { state: "open" })).filter((i) => !i.pull_request);
     const items: Item[] = [];
     for (const issue of issues) {
       const labels = issue.labels.map((l) => l.name);
@@ -250,7 +250,7 @@ class Poller {
       const request = !labels.some((l) => l.startsWith("autonomy:")) && !isAgentWritten(issue.body) && issue.created_at >= this.config.requestsSince;
       if (!discussed && !request) continue;
 
-      const comments = await this.github.get<Comment[]>(`/repos/${this.slug}/issues/${issue.number}/comments`, { per_page: 100 });
+      const comments = await this.allPages<Comment>(`/repos/${this.slug}/issues/${issue.number}/comments`);
       const owner = comments.filter((c) => !isAgentWritten(c.body));
       const agent = comments.filter((c) => isAgentWritten(c.body));
       const lastOwner = owner.at(-1)?.created_at ?? (request ? issue.created_at : undefined);
@@ -271,6 +271,16 @@ class Poller {
       });
     }
     return items;
+  }
+
+  /** Every page of a GitHub list (issues and comments come oldest first, so the newest are on the last page). */
+  private async allPages<T>(path: string, query: Record<string, string> = {}): Promise<T[]> {
+    const all: T[] = [];
+    for (let page = 1; ; page++) {
+      const batch = await this.github.get<T[]>(path, { ...query, per_page: 100, page });
+      all.push(...batch);
+      if (batch.length < 100) return all;
+    }
   }
 
   /** The Gates on main's head, unless the Gate runner already passed it. */
@@ -392,14 +402,14 @@ class Poller {
 
   /** Fix and follow-up runs in the last 24 hours, the deploy watcher's included. */
   private runsToday(): number {
-    const file = join(this.stateDir, "runs.jsonl");
-    if (!existsSync(file)) return 0;
     const since = this.now.getTime() - DAY;
-    return readFileSync(file, "utf8")
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as { loop: string; start: string; outcome: string })
+    return (this.runLines() as { loop: string; start: string; outcome: string }[])
       .filter((run) => run.loop === "fix" && Date.parse(run.start) > since && run.outcome !== "skipped-usage").length;
+  }
+
+  private runLines(): unknown[] {
+    const file = join(this.stateDir, "runs.jsonl");
+    return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as unknown) : [];
   }
 
   /** Runs one Fix (or follow-up) run through the runner; returns its outcome. */
@@ -407,13 +417,14 @@ class Poller {
     const slug = item.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 40);
     const runItem = `${item.followUp ? "" : "signal-"}${slug}`;
     log(`starting a run for ${item.id} (rank ${item.rank}, attempt ${attempt})`);
+    const before = this.runLines().length;
     spawnSync(process.execPath, [join(import.meta.dirname, "runner.ts"), "--loop", "fix", "--item", runItem, "--prompt", this.prompt(item, attempt)], {
       stdio: "inherit",
       env: this.env,
     });
-    const file = join(this.stateDir, "runs.jsonl");
-    const runs = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { item: string; outcome: string }) : [];
-    return runs.filter((run) => run.item === runItem).at(-1)?.outcome ?? "failed";
+    // Only the line this run wrote: a runner that died before writing one failed.
+    const written = this.runLines().slice(before) as { item: string; outcome: string }[];
+    return written.filter((run) => run.item === runItem).at(-1)?.outcome ?? "failed";
   }
 
   private prompt(item: Item, attempt: number): string {
