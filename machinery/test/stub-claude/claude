@@ -1,0 +1,3 @@
+#!/bin/sh
+# The stub `claude` binary: put this folder first on PATH. See index.ts.
+exec node "$(dirname "$0")/stub.ts" "$@"

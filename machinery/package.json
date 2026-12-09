@@ -1,0 +1,6 @@
+{
+  "name": "@url-explainer/machinery",
+  "private": true,
+  "type": "module",
+  "description": "The Autonomy system's machinery. Runs on Node 24 straight from TypeScript, with the repo's tooling."
+}

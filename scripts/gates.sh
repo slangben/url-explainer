@@ -9,6 +9,9 @@
 #                  (browser in the pinned image), then the coverage report
 #                  (coverage/index.html; no threshold yet). A full run also
 #                  needs a passing test for every Required flow.
+#   5. machinery   the Autonomy machinery's test suite (node --test), against a
+#                  fake HTTP server and a stub `claude`. Its coverage is
+#                  reported, with no threshold.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -32,6 +35,7 @@ step "typecheck"
 # Regenerate Next's route types first, so deleted routes can't leave stale ones.
 npx next typegen >/dev/null
 npx tsc --noEmit
+npx tsc --noEmit -p machinery
 
 step "build"
 npx next build
@@ -72,5 +76,8 @@ if [[ $# -eq 0 ]]; then export REQUIRED_FLOWS_GATE=1; fi
 PW_TEST_CONNECT_WS_ENDPOINT="ws://127.0.0.1:${PW_PORT}/" npx playwright test "$@"
 
 node e2e/coverage/report.mjs
+
+step "machinery"
+npm run --silent machinery
 
 printf '\n\033[1;32mAll Gates passed.\033[0m\n'

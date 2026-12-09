@@ -26,9 +26,10 @@ yarn gates
 This runs, in order, and stops at the first failure:
 
 1. **lint**: `eslint --max-warnings 0`
-2. **typecheck**: `next typegen` then `tsc --noEmit`
+2. **typecheck**: `next typegen` then `tsc --noEmit`, for the app and for `machinery/`
 3. **build**: `next build`
 4. **e2e**: the Playwright suite against `next start` of a separate coverage build, then a coverage report. The browser runs in the official Playwright Docker image, pinned to the same version as `@playwright/test`, so rendering is identical on every machine. Retries are off, and `test.only` fails the run.
+5. **machinery**: the Autonomy machinery's test suite (`yarn machinery`), with a coverage table that has no threshold.
 
 Arguments after `yarn gates` go to Playwright, for example `yarn gates e2e/smoke.spec.ts`.
 
@@ -37,6 +38,12 @@ To run the e2e tests against a build you already have, with a local browser inst
 e2e tests import `test` from `e2e/fixtures.ts`, which blocks every request to GoatCounter and Sentry, so tests never reach production analytics or error monitoring.
 
 Share pages and their OG images are counted by the server (see `app/lib/server-hits.ts`), through GoatCounter's count API. It needs two server-only environment variables: `GOATCOUNTER_URL`, the site's base address, and `GOATCOUNTER_COUNT_TOKEN`, an API key that may only count. Without them every such Hit fails and is reported to Sentry, while the page itself is unaffected. In the e2e suite they point at a local fake (`e2e/fake-goatcounter.mjs`), and the tests that read it (`e2e/server-hits.spec.ts`) run alone after all others. To run just those: `yarn gates e2e/server-hits.spec.ts --no-deps`.
+
+### Machinery
+
+`machinery/` holds the Autonomy system's machinery: TypeScript that Node 24 runs directly (no build step), linted and typechecked with the rest of the repo (its own `machinery/tsconfig.json` sets Node's module rules). Its service clients in `machinery/services/` (Netlify, Sentry in the EU region, GoatCounter, Search Console and GitHub) each read their base address from an environment variable: `NETLIFY_API_URL`, `SENTRY_URL`, `GOATCOUNTER_URL`, `SEARCH_CONSOLE_API_URL` with `GOOGLE_TOKEN_URL`, and `GITHUB_API_URL`. Without one, a client uses the production address.
+
+Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fake HTTP server for all five services (`machinery/test/fake-services.ts`; its `env` holds every address and a fake credential), and put a stub `claude` first on `PATH` (`machinery/test/stub-claude/`). `scriptClaude(runs)` scripts the stub: each call plays the next run, a list of stream-json events to emit (`rateLimitEvent`, `result`, …), waits, stderr text and an exit code, and every call is recorded.
 
 ### Required flows
 
