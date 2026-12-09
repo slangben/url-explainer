@@ -1,6 +1,7 @@
 # systemd user units
 
 - `autonomy-run@.service` runs one Autonomy run of the loop named by its instance (`autonomy-run@improve.service` → `machinery/runner.ts --loop improve`). The loops' timers start it. They come with each loop.
+- `autonomy-poll.service` runs the signal poller; `autonomy-poll.timer` starts it at 05:00 and 17:00. Enable it the same way. It reads Dependabot alerts, so turn those on in the repo's security settings (without them it logs the error and carries on without advisories).
 - `autonomy-deploy-watch.service` runs the deploy watcher; `autonomy-deploy-watch.timer` starts it every 5 minutes. Enable with `systemctl --user enable --now autonomy-deploy-watch.timer` after linking both. Before the first merge, let it run once: it judges the deploy that is live and makes it the last good one. Its state is `~/.local/state/autonomy/deploy-state.json`; after a failed rollback (`mode: "stuck"`, with an `autonomy:stuck` issue) it does nothing until you set `mode` back. For build logs in its Failure signals it uses the Netlify CLI (`netlify` on `PATH`, e.g. `npm i -g netlify-cli`); without it, signals carry Netlify's error message and admin link instead.
 
 What it expects on the home server (user `systemd`, with lingering on):

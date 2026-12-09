@@ -62,6 +62,10 @@ Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fak
 
 Its caps are in `autonomy/runner.json`; set `usageGate` to `false` if Claude stops reporting usage. `machinery/systemd/` has the unit template and its install steps.
 
+### Signal poller
+
+`machinery/poller.ts` runs every 12 hours and spends Claude usage only when there is work. It collects Failure signals: production broken and failed builds (from the deploy watcher), Sentry issues (ranked higher if first seen in the release in production), the Gates on `main` (skipped if the Gate runner already verified that commit), and Dependabot alerts. It also collects owner follow-ups: open Asks and Ideas where the owner commented last, and Requests (unmarked owner issues opened since `requestsSince`). It ranks them and starts one Fix run each, at most 2 per poll and 4 a day ("production broken" goes regardless). A signal seen failing again after 3 Fix runs is parked with an `autonomy:stuck` issue; it comes back after a week, or when related code changes on `main`, and its issue is closed when it clears. It also creates the `autonomy:*` labels. Its settings are in `autonomy/poller.json`, its state in `~/.local/state/autonomy/poller-state.json`.
+
 ### Deploy watcher
 
 `machinery/deploy-watcher.ts` judges every deploy of `main` (merges and the owner's pushes): it finds the deploy by commit, waits until it's published, runs the smoke checks on the site (home page, a corpus Share link per format and its OG image, robots, sitemap, `/api/version`), and watches Sentry for 15 minutes. A bad deploy is rolled back by locking the last good one, verified, and handed to a Fix run; while locked, the next deploy is smoke-tested on its own URL and published only if it passes. A failed build becomes a Failure signal (`~/.local/state/autonomy/signals.jsonl`); a failed rollback opens an `autonomy:stuck` issue and stops the watcher. Its settings are in `autonomy/deploy-watcher.json`.

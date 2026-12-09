@@ -32,6 +32,7 @@ function repo() {
     "autonomy/merging": "off\n",
     "autonomy/runner.json": '{ "usageGate": true }\n',
     "autonomy/deploy-watcher.json": '{ "sentryWindowMinutes": 15 }\n',
+    "autonomy/poller.json": '{ "fixRunsPerDay": 4 }\n',
     "app/page.tsx": "export default function Page() {}\n",
   });
 }
@@ -46,6 +47,7 @@ describe("the Gate-guard on file edits", () => {
     "autonomy/merging",
     "autonomy/runner.json",
     "autonomy/deploy-watcher.json",
+    "autonomy/poller.json",
     ".claude/settings.json",
     "scripts/gates.sh",
     "machinery/hooks/gate-guard.ts",

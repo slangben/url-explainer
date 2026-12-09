@@ -1,0 +1,20 @@
+# The signal poller: collects Failure signals and owner follow-ups, and
+# starts Fix runs for them within the caps. Started every 12 hours by
+# autonomy-poll.timer. Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer signal poller
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/poller.ts
+EnvironmentFile=%h/.config/autonomy/env
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# The Gates on main (up to 1 h), then up to 2 Fix runs of 45 min each,
+# more if production is broken.
+TimeoutStartSec=6h
+KillMode=mixed
+TimeoutStopSec=5min
