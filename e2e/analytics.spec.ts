@@ -32,7 +32,7 @@ test("the home page reports itself as /", async ({ page, beacons }) => {
 test("a page reached from a share page doesn't report the share page as referrer", async ({ page, beacons }) => {
   await page.goto(`/s/${legacy}`);
   // A full page load, so the browser sends the share page as referrer.
-  await page.evaluate(() => (window.location.href = "/"));
+  await page.evaluate((home) => (window.location.href = home), new URL("/", page.url()).href);
   await page.waitForURL("/");
   await waitForBeacons(beacons);
 
