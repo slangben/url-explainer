@@ -49,6 +49,19 @@ Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fak
 
 `.claude/settings.json` wires four PreToolUse hooks from `machinery/hooks/` (Gate-guard, merge-guard, label-guard, branch-guard) and holds the allow list Autonomy runs use. The hooks enforce only when `AUTONOMY_RUN=1`, which the runner sets; in your own sessions they exit at once. What they enforce is in `CLAUDE.md`; the mechanical definition of weakening a Gate is `machinery/hooks/gate-files.ts`. Merging is off until `autonomy/merging` on `main` says `on`. The deploy watcher marks a watch in progress with a `deploy-watch` file in the state directory (`$AUTONOMY_STATE_DIR`, default `~/.local/state/autonomy`).
 
+### Runner
+
+`machinery/runner.ts` runs one Claude run of a loop: `node machinery/runner.ts --loop <fix|improve|retro|report> [--item <id>] [--skill <name>] [--prompt <text> | --prompt-file <path>]` (without a prompt it reads `autonomy/prompts/<loop>.md`). It:
+
+1. takes the shared lock (Fix runs go first);
+2. pings Claude with one Haiku line and refuses at ≥90% of either usage window, or when the ping reports no figures;
+3. runs `claude -p` in `dontAsk` mode, in a fresh worktree from `origin/main` on an `autonomy/<loop>-…` branch;
+4. stops the agent if usage reaches 90% mid-run, through the usage-stop hook and then SIGTERM;
+5. stops it at the timeout or the turn limit;
+6. appends a line to `~/.local/state/autonomy/runs.jsonl` and removes the worktree.
+
+Its caps are in `autonomy/runner.json`; set `usageGate` to `false` if Claude stops reporting usage. `machinery/systemd/` has the unit template and its install steps.
+
 ### Required flows
 
 The Required flows are user journeys that must always have a passing e2e test. They're listed in `e2e/required-flows.ts`, and each one's test is titled with `requiredFlow(name)`, which gives `Required flow: <name>`. A full `yarn gates` run (no test filter) fails if any flow lacks a passing test. Renaming, removing or skipping one weakens a Gate.

@@ -14,7 +14,10 @@ import { bash, makeRepo, runCommand, write } from "./harness.ts";
 const ROOT = resolve(import.meta.dirname, "../../..");
 const settings = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8")) as {
   permissions: { allow: string[]; defaultMode?: string; deny?: string[] };
-  hooks: { PreToolUse: { matcher: string; hooks: { type: string; command: string }[] }[] };
+  hooks: {
+    PreToolUse: { matcher: string; hooks: { type: string; command: string }[] }[];
+    PostToolBatch: { hooks: { type: string; command: string }[] }[];
+  };
 };
 
 function hookCommands(tool: string): string[] {
@@ -76,6 +79,13 @@ test("a wired hook that crashes blocks the call (exit 2), rather than letting it
     assert.equal(result.status, 2, command);
     assert.match(result.stderr, /failed, so the call is blocked/);
   }
+});
+
+test("the usage-stop hook is wired after each tool batch, and only acts in Autonomy runs", () => {
+  const commands = settings.hooks.PostToolBatch.flatMap((entry) => entry.hooks.map((hook) => hook.command));
+  assert.equal(commands.length, 1);
+  assert.match(commands[0], /machinery\/hooks\/usage-stop\.ts/);
+  assert.match(commands[0], /^test "\$AUTONOMY_RUN" = 1 \|\| exit 0;/);
 });
 
 test("the settings hold an explicit allow list, with no catch-all and no default mode", () => {
