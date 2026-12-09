@@ -1,10 +1,12 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bash, makeRepo, runGuard } from "./harness.ts";
 import { startFakeServices, type FakeServices } from "../fake-services.ts";
+import { readDeployState, writeDeployState } from "../../deploy/state.ts";
 
 let fake: FakeServices;
 before(async () => (fake = await startFakeServices()));
@@ -37,6 +39,8 @@ function setup({
     body: request.query.head === "owner:autonomy/fix-test" && request.query.state === "open" ? [pr] : [],
   }));
   const stateDir = mkdtempSync(join(tmpdir(), "autonomy-state-"));
+  // The deploy watcher has judged main's newest commit.
+  writeDeployState(stateDir, { last_good_deploy_id: "d1", last_good_sha: r.git("rev-parse", "origin/main"), mode: "auto", last_judged_sha: r.git("rev-parse", "origin/main") });
   const env = { ...fake.env, AUTONOMY_STATE_DIR: stateDir };
   return { ...r, head, stateDir, merge: (command = "gh pr merge 7 --squash") => runGuard("merge-guard", bash(command), { projectDir: r.dir, env }) };
 }
@@ -73,6 +77,27 @@ test("denies merging during a deploy watch", async () => {
   const result = await s.merge();
   assert.equal(result.decision, "deny");
   assert.match(result.reason, /deploy watch is in progress/);
+});
+
+test("denies merging before the deploy watcher has judged any deploy", async () => {
+  const s = setup();
+  rmSync(join(s.stateDir, "deploy-state.json"));
+  assert.match((await s.merge()).reason, /hasn't judged a deploy yet/);
+});
+
+test("denies merging while the deploy watcher is stuck", async () => {
+  const s = setup();
+  writeDeployState(s.stateDir, { ...readDeployState(s.stateDir)!, mode: "stuck" });
+  assert.match((await s.merge()).reason, /stuck after a failed rollback/);
+});
+
+test("denies merging while main's newest commit hasn't been judged, e.g. right after another merge", async () => {
+  const s = setup();
+  // Another merge landed on GitHub; the watcher hasn't judged it yet.
+  s.git("push", "-q", "origin", `${s.head}:main`);
+  const result = await s.merge();
+  assert.equal(result.decision, "deny");
+  assert.match(result.reason, /hasn't been judged yet/);
 });
 
 test("denies merging a head the Gate runner hasn't passed", async () => {

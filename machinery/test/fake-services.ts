@@ -13,8 +13,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export type Service = "netlify" | "sentry" | "goatcounter" | "search-console" | "google-token" | "github";
-const SERVICES: Service[] = ["netlify", "sentry", "goatcounter", "search-console", "google-token", "github"];
+/** The services, plus the site itself and one deploy's permalink (a stand-in for `deploy_ssl_url`). */
+export type Service = "netlify" | "sentry" | "goatcounter" | "search-console" | "google-token" | "github" | "site" | "permalink";
+const SERVICES: Service[] = ["netlify", "sentry", "goatcounter", "search-console", "google-token", "github", "site", "permalink"];
 
 export interface RecordedRequest {
   service: Service;

@@ -1,0 +1,23 @@
+{
+  "siteUrl": "https://url-explainer.com",
+  "pollSeconds": 20,
+  "detectTimeoutMinutes": 30,
+  "publishTimeoutMinutes": 10,
+  "sentryWindowMinutes": 15,
+  "sentryPollSeconds": 180,
+  "smokeAttempts": 3,
+  "smokeRetrySeconds": 10,
+  "requestTimeoutSeconds": 30,
+  "smokeLinks": [
+    {
+      "name": "legacy: basic",
+      "data": "aHR0cHM6Ly9leGFtcGxlLmNvbS9kb2NzL2dldHRpbmctc3RhcnRlZD9sYW5nPWVuI2luc3RhbGw",
+      "text": "The path to the resource on the server"
+    },
+    {
+      "name": "v2: basic",
+      "data": "eyJ2IjoyLCJ1cmwiOiJodHRwczovL2V4YW1wbGUuY29tL2RvY3MvZ2V0dGluZy1zdGFydGVkP2xhbmc9ZW4jaW5zdGFsbCIsInNlZ21lbnRzIjpbeyJpZCI6InNlZy0xNzY1MDAwMDAwMDAwLTAiLCJ0eXBlIjoicHJvdG9jb2wiLCJsYWJlbCI6IlByb3RvY29sIiwidmFsdWUiOiJodHRwcyIsImRlc2NyaXB0aW9uIjoiVGhlIHByb3RvY29sIHVzZWQgdG8gYWNjZXNzIHRoZSByZXNvdXJjZSJ9LHsiaWQiOiJzZWctMTc2NTAwMDAwMDAwMC0xIiwidHlwZSI6Imhvc3QiLCJsYWJlbCI6Ikhvc3QiLCJ2YWx1ZSI6ImV4YW1wbGUuY29tIiwiZGVzY3JpcHRpb24iOiJUaGUgZG9tYWluIG5hbWUgb2YgdGhlIHNlcnZlciJ9LHsiaWQiOiJzZWctMTc2NTAwMDAwMDAwMC0yIiwidHlwZSI6InBhdGhuYW1lIiwibGFiZWwiOiJQYXRoIiwidmFsdWUiOiJkb2NzIiwiZGVzY3JpcHRpb24iOiJUaGUgcGF0aCB0byB0aGUgcmVzb3VyY2Ugb24gdGhlIHNlcnZlciJ9LHsiaWQiOiJzZWctMTc2NTAwMDAwMDAwMC0zIiwidHlwZSI6InBhdGhuYW1lIiwibGFiZWwiOiJQYXRoIiwidmFsdWUiOiJnZXR0aW5nLXN0YXJ0ZWQiLCJkZXNjcmlwdGlvbiI6IlRoZSBwYXRoIHRvIHRoZSByZXNvdXJjZSBvbiB0aGUgc2VydmVyIn0seyJpZCI6InNlZy0xNzY1MDAwMDAwMDAwLTQiLCJ0eXBlIjoic2VhcmNoLXBhcmFtIiwibGFiZWwiOiJQYXJhbTogbGFuZyIsInZhbHVlIjoibGFuZz1lbiIsImRlc2NyaXB0aW9uIjoiTGFuZ3VhZ2Ugb2YgdGhlIGRvY3MifSx7ImlkIjoic2VnLTE3NjUwMDAwMDAwMDAtNSIsInR5cGUiOiJoYXNoIiwibGFiZWwiOiJGcmFnbWVudCIsInZhbHVlIjoiaW5zdGFsbCIsImRlc2NyaXB0aW9uIjoiSnVtcHMgdG8gdGhlIGluc3RhbGwgc3RlcHMifV19",
+      "text": "The path to the resource on the server"
+    }
+  ]
+}

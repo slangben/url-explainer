@@ -85,6 +85,11 @@ export function makeRepo(files: Record<string, string>, { branch = "autonomy/fix
   for (const [path, content] of Object.entries(files)) put(path, content);
   run("add", "-A");
   run("commit", "-q", "--allow-empty", "-m", "base");
+  // origin is GitHub by URL, rewritten to a local bare repo.
+  const remote = `${dir}.remote.git`;
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
+  run("config", `url.${remote}.insteadOf`, "git@github.com:owner/repo.git");
+  run("push", "-q", "origin", "main");
   run("update-ref", "refs/remotes/origin/main", "HEAD");
   run("checkout", "-q", "-b", branch);
 

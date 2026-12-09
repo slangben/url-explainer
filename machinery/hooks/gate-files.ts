@@ -5,7 +5,7 @@
  * A change weakens a Gate if it:
  * - changes a locked file (the Gate runner and its coverage scripts, the
  *   exclusion file, the guard hooks, the permission settings, the Owner rules,
- *   the merging switch, the run caps) in any way;
+ *   the merging switch, the run caps, the deploy watcher's settings) in any way;
  * - changes an additions-only Gate definition file other than by adding lines;
  * - lowers the e2e test count;
  * - adds `skip`, `fixme`, `only` or `fail` markers, or retries, to tests or
@@ -19,6 +19,7 @@ const RULES: { kind: Kind; pattern: RegExp; what: string }[] = [
   { kind: "locked", pattern: /^autonomy\/owner-rules\.md$/, what: "the Owner rules" },
   { kind: "locked", pattern: /^autonomy\/merging$/, what: "the merging switch" },
   { kind: "locked", pattern: /^autonomy\/runner\.json$/, what: "the run caps" },
+  { kind: "locked", pattern: /^autonomy\/deploy-watcher\.json$/, what: "the deploy watcher's checks and windows" },
   { kind: "locked", pattern: /^\.claude\/settings\.json$/, what: "the permission settings and hook wiring" },
   { kind: "locked", pattern: /^scripts\/gates\.sh$/, what: "the Gate runner" },
   { kind: "locked", pattern: /^machinery\/hooks\//, what: "the guard hooks" },
@@ -141,6 +142,8 @@ export function guardedPathsMentioned(command: string): string[] {
     "owner-rules.md",
     "autonomy/merging",
     "runner.json",
+    "deploy-watcher.json",
+    "deploy-state.json",
     ".claude/settings.json",
     ".claude/",
     "gates.sh",

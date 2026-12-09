@@ -62,6 +62,10 @@ Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fak
 
 Its caps are in `autonomy/runner.json`; set `usageGate` to `false` if Claude stops reporting usage. `machinery/systemd/` has the unit template and its install steps.
 
+### Deploy watcher
+
+`machinery/deploy-watcher.ts` judges every deploy of `main` (merges and the owner's pushes): it finds the deploy by commit, waits until it's published, runs the smoke checks on the site (home page, a corpus Share link per format and its OG image, robots, sitemap, `/api/version`), and watches Sentry for 15 minutes. A bad deploy is rolled back by locking the last good one, verified, and handed to a Fix run; while locked, the next deploy is smoke-tested on its own URL and published only if it passes. A failed build becomes a Failure signal (`~/.local/state/autonomy/signals.jsonl`); a failed rollback opens an `autonomy:stuck` issue and stops the watcher. Its settings are in `autonomy/deploy-watcher.json`.
+
 ### Required flows
 
 The Required flows are user journeys that must always have a passing e2e test. They're listed in `e2e/required-flows.ts`, and each one's test is titled with `requiredFlow(name)`, which gives `Required flow: <name>`. A full `yarn gates` run (no test filter) fails if any flow lacks a passing test. Renaming, removing or skipping one weakens a Gate.
