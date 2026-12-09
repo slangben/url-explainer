@@ -30,6 +30,7 @@ function repo() {
     ".claude/settings.json": "{}\n",
     "autonomy/owner-rules.md": "1. The site stays free and without ads.\n",
     "autonomy/merging": "off\n",
+    "autonomy/runner.json": '{ "usageGate": true }\n',
     "app/page.tsx": "export default function Page() {}\n",
   });
 }
@@ -42,6 +43,7 @@ describe("the Gate-guard on file edits", () => {
   for (const path of [
     "autonomy/owner-rules.md",
     "autonomy/merging",
+    "autonomy/runner.json",
     ".claude/settings.json",
     "scripts/gates.sh",
     "machinery/hooks/gate-guard.ts",

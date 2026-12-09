@@ -1,0 +1,11 @@
+{
+  "usageGate": true,
+  "usageLimit": 0.9,
+  "pingModel": "haiku",
+  "timeoutMinutes": 45,
+  "maxTurns": 200,
+  "stopGraceSeconds": 120,
+  "killGraceSeconds": 60,
+  "lockPollSeconds": 30,
+  "setup": ["yarn", "install", "--immutable"]
+}

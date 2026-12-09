@@ -17,7 +17,13 @@ export type Step =
   /** Wait. SIGTERM during a wait exits with 143, like `claude -p`. */
   | { sleep: number }
   /** Exit now with this code. A run that ends without one exits 0. */
-  | { exit: number };
+  | { exit: number }
+  /**
+   * Run a shell command in the stub's working directory and emit its output
+   * as a `{ type: "stub_capture", command, output }` event, so a test can see
+   * the state the stub ran in (or change it, as an agent would).
+   */
+  | { capture: string };
 
 export type Run = Step[];
 

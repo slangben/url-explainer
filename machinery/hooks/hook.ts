@@ -67,7 +67,8 @@ export const BASE_REF = "origin/main";
 
 /** "owner/repo" from the origin remote's URL. */
 export function repoSlug(projectDir: string): string {
-  const url = (git(projectDir, ["remote", "get-url", "origin"]) ?? "").trim();
+  // The URL as configured (get-url would apply insteadOf rewrites).
+  const url = (git(projectDir, ["config", "--get", "remote.origin.url"]) ?? "").trim();
   const match = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
   if (!match) throw new Error(`origin (${url || "none"}) is not a GitHub repository`);
   return match[1];

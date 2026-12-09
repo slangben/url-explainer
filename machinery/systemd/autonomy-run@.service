@@ -1,0 +1,26 @@
+# One Autonomy run of the loop named by the instance: autonomy-run@improve.service
+# runs `machinery/runner.ts --loop improve`. Started by that loop's timer.
+# Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer Autonomy run (%i)
+
+[Service]
+Type=oneshot
+# The runner always runs from origin/main: a detached worktree, refreshed first.
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/runner.ts --loop %i
+# Secrets (CLAUDE_CODE_OAUTH_TOKEN, service tokens): owner-only, mode 0600.
+EnvironmentFile=%h/.config/autonomy/env
+# Node 24 (a link to its install), claude and gh.
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Runs must use the Claude subscription, never an API key that happens to be set.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# The runner enforces the 45-minute run timeout itself; this also covers
+# waiting for the lock and cleaning up. On stop, SIGTERM goes to the runner
+# alone, which stops claude, logs the run and removes its worktree.
+TimeoutStartSec=3h
+KillMode=mixed
+TimeoutStopSec=5min
+Nice=10
