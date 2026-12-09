@@ -79,7 +79,6 @@ async function main(): Promise<number> {
   const config = JSON.parse(readFileSync(env.AUTONOMY_CONFIG || join(MACHINERY_ROOT, "autonomy/runner.json"), "utf8")) as RunnerConfig;
   const state = defaultStateDir(env);
   const repo = env.AUTONOMY_REPO || dirname(git(MACHINERY_ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"));
-  const prompt = buildPrompt(loop, values);
 
   const started = new Date();
   const runId = `${loop}-${started.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")}-${process.pid}`;
@@ -107,18 +106,36 @@ async function main(): Promise<number> {
   // systemd stops the unit with SIGTERM: pass it on, then log and clean up.
   let interrupted = false;
   let onInterrupt = () => {};
+  const waiting = new AbortController();
   process.on("SIGTERM", () => {
     interrupted = true;
+    waiting.abort();
     onInterrupt();
   });
+  const errorNote = (error: unknown) => `runner error: ${error instanceof Error ? error.message : error}`;
+
+  let prompt: string;
+  try {
+    prompt = buildPrompt(loop, values);
+  } catch (error) {
+    return finish("failed", { note: errorNote(error) });
+  }
 
   log(`${runId}: waiting for the lock`);
-  const lock = await acquireRunLock(state, loop, { pollMs: config.lockPollSeconds * 1000 });
+  let lock;
   try {
-    if (interrupted) return finish("interrupted", { note: "stopped while waiting for the lock" });
-
+    lock = await acquireRunLock(state, loop, { pollMs: config.lockPollSeconds * 1000, signal: waiting.signal });
+  } catch (error) {
+    return finish(interrupted ? "interrupted" : "failed", { note: interrupted ? "stopped while waiting for the lock" : errorNote(error) });
+  }
+  try {
     if (config.usageGate) {
-      const ping = await usagePing(config, state, env);
+      let ping;
+      try {
+        ping = await usagePing(config, state, env);
+      } catch (error) {
+        return finish("failed", { note: errorNote(error) });
+      }
       peakUsage = ping.usage;
       if (ping.refusal) {
         log(`${runId}: not starting, ${ping.refusal}`);
@@ -173,7 +190,7 @@ async function main(): Promise<number> {
       const outcome = outcomeOf({ interrupted, timedOut, usageStopped, code, result });
       return finish(outcome, { pr: await pullRequestFor(repo, branch, env), note: result?.result ?? "" });
     } catch (error) {
-      return finish(interrupted ? "interrupted" : "failed", { note: `runner error: ${error instanceof Error ? error.message : error}` });
+      return finish(interrupted ? "interrupted" : "failed", { note: errorNote(error) });
     } finally {
       for (const args of [["worktree", "remove", "--force", worktree], ["branch", "-q", "-D", branch]]) {
         try {

@@ -103,7 +103,7 @@ function setup(config: Partial<RunnerConfig> = {}) {
     },
     /** Start the runner; resolves with its exit code and output. */
     start(args: string[], claude: ReturnType<typeof scriptClaude>, extraEnv: Record<string, string> = {}) {
-      const child = spawn("node", [RUNNER, ...args], {
+      const child = spawn(process.execPath, [RUNNER, ...args], {
         env: {
           ...process.env,
           ...fake.env,
@@ -281,6 +281,42 @@ test("stopping the runner (systemd stop) stops claude, logs and cleans up", asyn
   await runner.done;
   assert.equal(s.runLog()[0].outcome, "interrupted");
   assert.equal(existsSync(claude.invocations()[0].cwd), false);
+});
+
+test("stopping a run that is still waiting for the lock logs it as interrupted, at once", async () => {
+  const s = setup({ usageGate: false });
+  const claude = scriptClaude([[{ emit: systemInit() }, { sleep: 3000 }, { emit: result() }]]);
+  const holder = s.start(["--loop", "improve", "--prompt", "holds the lock"], claude);
+  while (claude.invocations().length === 0) await sleep(20);
+  const waiter = s.start(["--loop", "improve", "--prompt", "waits"], claude);
+  await sleep(300);
+
+  const stoppedAt = Date.now();
+  waiter.child.kill("SIGTERM");
+  await waiter.done;
+
+  assert.ok(Date.now() - stoppedAt < 1500, "it stopped waiting");
+  assert.deepEqual(
+    s.runLog().map((l) => [l.outcome, l.note]),
+    [["interrupted", "stopped while waiting for the lock"]],
+  );
+  await holder.done;
+  assert.equal(claude.invocations().length, 1, "the stopped run never started claude");
+});
+
+test("a failing usage ping, e.g. no claude on PATH, is logged as failed", async () => {
+  const s = setup();
+  const claude = scriptClaude([ping(0.1, 0.1)]);
+  await s.start(["--loop", "fix", "--prompt", "Fix it"], claude, { PATH: "/usr/bin:/bin" }).done;
+  const [line] = s.runLog();
+  assert.equal(line.outcome, "failed");
+  assert.match(line.note, /runner error: .*ENOENT/);
+});
+
+test("a run without a prompt is logged as failed", async () => {
+  const s = setup({ usageGate: false });
+  await s.run(["--loop", "noprompt"], scriptClaude([]));
+  assert.match(s.runLog()[0].note, /no prompt/);
 });
 
 test("hitting the turn limit is logged as such", async () => {
