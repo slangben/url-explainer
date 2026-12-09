@@ -4,14 +4,15 @@ import { useEffect } from "react";
 import { goatcounter, type AnalyticsPath } from "../lib/analytics";
 
 /**
- * Counts one pageview under a registered path, and binds click events.
+ * Binds click events, and counts one pageview under `path`, unless it's null:
+ * share pages are counted by the server (see server-hits).
  *
  * GoatCounter's automatic counting is off (see the root layout), because it
  * would report the real path, the page title and the referrer, which on share
  * pages all carry the shared URL. Pages count themselves instead, with a
  * registered path, the same value as title, and no same-site referrer.
  */
-export default function Pageview({ path }: { path: AnalyticsPath }) {
+export default function Pageview({ path }: { path: AnalyticsPath | null }) {
   useEffect(() => {
     let tries = 0;
     let timer: ReturnType<typeof setTimeout>;
@@ -23,7 +24,7 @@ export default function Pageview({ path }: { path: AnalyticsPath }) {
         if (++tries < 100) timer = setTimeout(send, 100);
         return;
       }
-      gc.count({ path, title: path, referrer: externalReferrer() });
+      if (path) gc.count({ path, title: path, referrer: externalReferrer() });
       gc.bind_events!();
     };
 

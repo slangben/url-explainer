@@ -117,3 +117,10 @@ async function addCoverage(coverage: Awaited<ReturnType<Page["coverage"]["stopJS
 export async function waitForBeacons(beacons: Beacon[], count = 1) {
   await expect.poll(() => beacons.length, { timeout: 10_000 }).toBeGreaterThanOrEqual(count);
 }
+
+/** Wait until count.js has loaded (and the page has counted itself or bound its clicks). */
+export async function waitForCountJs(page: Page) {
+  await page.waitForFunction(
+    () => typeof (window as unknown as { goatcounter: { count?: unknown } }).goatcounter.count === "function",
+  );
+}

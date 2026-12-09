@@ -5,6 +5,9 @@ import { colorizeUrl } from "@/app/lib/colorize-url";
 import { UrlBreakdown, UrlSegment } from "@/app/lib/types";
 import { splitParam } from "@/app/lib/url-parser";
 import * as Sentry from "@sentry/nextjs";
+import { after } from "next/server";
+import { ogImagePath } from "@/app/lib/analytics";
+import { countHit } from "@/app/lib/server-hits";
 
 export const runtime = "edge";
 
@@ -15,6 +18,13 @@ export async function GET(
   const { data } = await params;
   // Any Share link format: v2 carries its URL and annotated segments.
   const breakdown = decodeShareLink(data);
+  // Counted on the server once the image has been sent, so no CDN may answer
+  // in our place.
+  after(() => countHit(ogImagePath(breakdown?.format ?? null)));
+  return uncached(await image(breakdown));
+}
+
+async function image(breakdown: UrlBreakdown | null): Promise<Response> {
   if (!breakdown) return messageImage("Invalid URL breakdown");
 
   // Rendered up front, so a failure can still get an image. Satori can't
@@ -27,6 +37,13 @@ export async function GET(
     Sentry.captureException(error);
     return messageImage("URL Explainer");
   }
+}
+
+function uncached(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store");
+  headers.set("Netlify-CDN-Cache-Control", "no-store");
+  return new Response(response.body, { status: response.status, headers });
 }
 
 /** A plain card with one line of Latin text, which always renders. */
