@@ -22,7 +22,7 @@ Use the words in `GLOSSARY.md` (Share link, Gate, Ask, Design change, …), and 
 
 Changes merge without human review when every Gate passes. The exception: **a change that weakens a Gate is an Ask**, never merged autonomously. A change weakens a Gate if it:
 
-- changes a locked file at all: `scripts/gates.sh`, `e2e/coverage/` (including the exclusion file), `machinery/hooks/`, `.claude/settings.json`, `autonomy/owner-rules.md`, `autonomy/merging`, `autonomy/runner.json` (the run caps), `autonomy/deploy-watcher.json`;
+- changes a locked file at all: `scripts/gates.sh`, `e2e/coverage/` (including the exclusion file), `machinery/hooks/`, `.claude/settings.json`, `autonomy/owner-rules.md`, `autonomy/merging`, `autonomy/runner.json` (the run caps), `autonomy/deploy-watcher.json`, `autonomy/poller.json`;
 - changes an additions-only Gate definition file other than by adding lines: `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json`, `machinery/tsconfig.json`, `e2e/required-flows.ts`, `e2e/corpus/`, `e2e/analytics-gate.ts`, `machinery/test/hooks/`;
 - lowers `e2e/test-count`;
 - adds `skip`, `fixme`, `only` or `fail` markers, or retries, to tests or their config;
@@ -40,6 +40,7 @@ These rules apply when you run as the Autonomy system (started by the runner, wh
   - Label-guard: `autonomy:vetoed` is the owner's; never set or remove it.
   - Branch-guard: work only on branches named `autonomy/<loop>-<slug>` and their PRs. Never push to `main` or to the owner's branches, and never change the owner's PRs.
 - **Before merging:** with the PR's head checked out and a clean tree, run `scripts/gates.sh` with no arguments. A passing full run records the commit as verified. If `main` moved, rebase, push, and run it again.
+- **Fix runs** come from the signal poller, one signal or owner follow-up each, with the evidence in the prompt. Clear that and nothing else. A signal still failing after 3 Fix runs is parked with an `autonomy:stuck` issue.
 - **After merging:** the deploy watcher judges the deploy (smoke checks, then 15 minutes of Sentry) and rolls production back if it's bad. The merge-guard denies the next merge until it has judged `main`'s newest commit, so wait for it.
 - **Design changes** are declared with a `Design-change: yes` commit trailer and the `design-change` PR label. Only then may snapshot baselines change (`yarn gates e2e/corpus.spec.ts --update-snapshots`).
 - **Everything you write on GitHub** (issue and PR bodies, comments) starts with 🤖 and ends with the hidden marker `<!-- autonomy-system -->`. In code, use `agentBody()` from `machinery/github/marker.ts`. Anything without the marker was written by the owner.

@@ -1,0 +1,14 @@
+{
+  "fixRunsPerPoll": 2,
+  "fixRunsPerDay": 4,
+  "maxAttempts": 3,
+  "parkDays": 7,
+  "requestsSince": "2026-12-10T00:00:00Z",
+  "sentryPeriod": "14d",
+  "gates": {
+    "setup": ["yarn", "install", "--immutable"],
+    "command": ["bash", "scripts/gates.sh"],
+    "timeoutMinutes": 60
+  },
+  "lockPollSeconds": 30
+}
