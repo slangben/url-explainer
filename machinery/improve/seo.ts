@@ -87,6 +87,10 @@ async function structuredData(pages: string[]): Promise<string> {
   const lines: string[] = [];
   for (const page of pages) {
     const response = await fetch(page, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) {
+      lines.push(`- ${page}: answered ${response.status}`);
+      continue;
+    }
     const html = await response.text();
     const blocks = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
     if (!blocks.length) {
@@ -152,7 +156,9 @@ async function indexCoverage(env: NodeJS.ProcessEnv, config: SeoConfig, site: st
       : "None submitted.",
   ];
 
-  const xml = await (await fetch(`${site}/sitemap.xml`, { signal: AbortSignal.timeout(30_000) })).text();
+  const sitemapResponse = await fetch(`${site}/sitemap.xml`, { signal: AbortSignal.timeout(30_000) });
+  if (!sitemapResponse.ok) throw new Error(`${site}/sitemap.xml answered ${sitemapResponse.status}`);
+  const xml = await sitemapResponse.text();
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()).slice(0, config.inspectUrls);
   const inspection = searchConsole(env, { root: "/v1" });
   lines.push("\n### URL Inspection of the sitemap's URLs");

@@ -204,6 +204,19 @@ test("a section that can't be gathered says why, and the run goes on", async () 
   assert.equal(s.prompts().length, 1);
 });
 
+test("a missing sitemap or page is reported as such, not as empty", async () => {
+  const s = setup();
+  fakeGitHub();
+  fakeSeo();
+  fake.respond("site", "GET", "/sitemap.xml", { status: 404, body: "not found" });
+  fake.respond("site", "GET", "/s/legacy-link", { status: 500, body: "oops" });
+
+  await s.run();
+
+  assert.match(s.seoReport(), /## Index coverage and URL Inspection\n\n_Unavailable: .*\/sitemap\.xml answered 404_/);
+  assert.match(s.seoReport(), /\/s\/legacy-link: answered 500/);
+});
+
 test("items run in order: Requests, then Ideas past their veto window, then open items; vetoed, closed and waiting Ideas are skipped", async () => {
   const s = setup([
     [{ emit: result({ text: "Opened #50" }) }],
