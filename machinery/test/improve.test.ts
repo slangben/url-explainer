@@ -308,6 +308,26 @@ test("a runner error stops the Improve run instead of failing every item the sam
   assert.equal(code, 1);
 });
 
+test("a dropped connection while recounting the week's caps is retried, and the run goes on", async () => {
+  const s = setup([[{ emit: result({ text: "Done" }) }], [{ emit: result({ text: "Done" }) }]], { maxItems: 2 });
+  fakeGitHub();
+  fakeSeo();
+  let dropped = false;
+  fake.respond("github", "GET", `${REPO}/issues`, () => {
+    if (s.prompts().length === 1 && !dropped) {
+      dropped = true;
+      return { drop: true };
+    }
+    return { body: [] };
+  });
+
+  const { code, output } = await s.run();
+
+  assert.ok(dropped, "the recount after the first item met a dropped connection");
+  assert.equal(code, 0, output);
+  assert.equal(s.prompts().length, 2, "the second item still ran");
+});
+
 test("the open item is told the week's remaining Idea and Design change allowance", async () => {
   const s = setup();
   fakeGitHub({
