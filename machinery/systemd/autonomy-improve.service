@@ -1,0 +1,18 @@
+# The weekly Improve run: the SEO pass, then up to 5 items, one Claude run
+# each. Started by autonomy-improve.timer. Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer Improve run
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/improve.ts
+EnvironmentFile=%h/.config/autonomy/env
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# Up to 8 runs of 45 minutes, plus waiting behind Fix runs.
+TimeoutStartSec=8h
+KillMode=mixed
+TimeoutStopSec=5min

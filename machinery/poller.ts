@@ -33,7 +33,8 @@ import { sentry } from "./services/sentry.ts";
 import type { JsonApi } from "./services/http.ts";
 import { repoSlug } from "./hooks/hook.ts";
 import { VERIFIED_FILE, stateDir as defaultStateDir } from "./hooks/merge-guard.ts";
-import { agentBody, isAgentWritten } from "./github/marker.ts";
+import { agentBody } from "./github/marker.ts";
+import { allPages, isRequest, labelsOf, lastWords, openIssues, type Comment } from "./github/issues.ts";
 import { acquireRunLock } from "./runner/lock.ts";
 import { readSignals } from "./signals.ts";
 import { readDeployState } from "./deploy/state.ts";
@@ -240,47 +241,29 @@ class Poller {
 
   /** Open Asks and Ideas, and Requests, where the owner had the last word. */
   private async followUps(): Promise<Item[]> {
-    type Issue = { number: number; title: string; body: string | null; created_at: string; labels: { name: string }[]; pull_request?: unknown };
-    type Comment = { body: string; created_at: string };
-    const issues = (await this.allPages<Issue>(`/repos/${this.slug}/issues`, { state: "open" })).filter((i) => !i.pull_request);
     const items: Item[] = [];
-    for (const issue of issues) {
-      const labels = issue.labels.map((l) => l.name);
+    for (const issue of await openIssues(this.github, this.slug)) {
+      const labels = labelsOf(issue);
       const discussed = labels.includes("autonomy:ask") || labels.includes("autonomy:idea");
-      const request = !labels.some((l) => l.startsWith("autonomy:")) && !isAgentWritten(issue.body) && issue.created_at >= this.config.requestsSince;
+      const request = isRequest(issue, this.config.requestsSince);
       if (!discussed && !request) continue;
 
-      const comments = await this.allPages<Comment>(`/repos/${this.slug}/issues/${issue.number}/comments`);
-      const owner = comments.filter((c) => !isAgentWritten(c.body));
-      const agent = comments.filter((c) => isAgentWritten(c.body));
-      const lastOwner = owner.at(-1)?.created_at ?? (request ? issue.created_at : undefined);
-      const lastAgent = agent.at(-1)?.created_at ?? "";
-      if (!lastOwner || lastOwner <= lastAgent) continue;
+      const comments = await allPages<Comment>(this.github, `/repos/${this.slug}/issues/${issue.number}/comments`);
+      const last = lastWords(issue, comments);
+      if (!last.owner || last.owner <= (last.agent ?? "")) continue;
 
-      const kind = request ? "request" : labels.includes("autonomy:ask") ? "ask-comment" : "idea-comment";
-      const latest = owner.at(-1)?.body ?? issue.body ?? "";
       items.push({
         id: `follow-up:${issue.number}`,
         rank: 4.5,
-        kind,
+        kind: request ? "request" : labels.includes("autonomy:ask") ? "ask-comment" : "idea-comment",
         summary: `#${issue.number} ${issue.title}`,
-        details: `The owner's latest words:\n\n${latest}`,
-        seenAt: lastOwner,
+        details: `The owner's latest words:\n\n${last.ownerText}`,
+        seenAt: last.owner,
         paths: [],
         followUp: { issue: issue.number, request },
       });
     }
     return items;
-  }
-
-  /** Every page of a GitHub list (issues and comments come oldest first, so the newest are on the last page). */
-  private async allPages<T>(path: string, query: Record<string, string> = {}): Promise<T[]> {
-    const all: T[] = [];
-    for (let page = 1; ; page++) {
-      const batch = await this.github.get<T[]>(path, { ...query, per_page: 100, page });
-      all.push(...batch);
-      if (batch.length < 100) return all;
-    }
   }
 
   /** The Gates on main's head, unless the Gate runner already passed it. */

@@ -7,10 +7,11 @@ const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 /**
  * Google Search Console's API, read-only, as the service account whose key
  * file `SEARCH_CONSOLE_KEY_FILE` points at. Paths are below /webmasters/v3,
- * e.g. `/sites/{site}/searchAnalytics/query`. It signs in on first use and
- * reuses the access token until shortly before it expires.
+ * e.g. `/sites/{site}/searchAnalytics/query`, or below `root` (URL
+ * Inspection lives below /v1). It signs in on first use and reuses the
+ * access token until shortly before it expires.
  */
-export function searchConsole(env: NodeJS.ProcessEnv = process.env) {
+export function searchConsole(env: NodeJS.ProcessEnv = process.env, { root = "/webmasters/v3" }: { root?: string } = {}) {
   const key = JSON.parse(readFileSync(required(env, "SEARCH_CONSOLE_KEY_FILE"), "utf8")) as {
     client_email: string;
     private_key: string;
@@ -39,7 +40,7 @@ export function searchConsole(env: NodeJS.ProcessEnv = process.env) {
     return token.value;
   }
 
-  return jsonApi("Search Console", `${url}/webmasters/v3`, async () => ({
+  return jsonApi("Search Console", `${url}${root}`, async () => ({
     Authorization: `Bearer ${await accessToken()}`,
   }));
 }
