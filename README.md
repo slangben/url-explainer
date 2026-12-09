@@ -31,7 +31,7 @@ This runs, in order, and stops at the first failure:
 4. **e2e**: the Playwright suite against `next start` of a separate coverage build, then a coverage report. The browser runs in the official Playwright Docker image, pinned to the same version as `@playwright/test`, so rendering is identical on every machine. Retries are off, and `test.only` fails the run.
 5. **machinery**: the Autonomy machinery's test suite (`yarn machinery`), with a coverage table that has no threshold.
 
-Arguments after `yarn gates` go to Playwright, for example `yarn gates e2e/smoke.spec.ts`.
+Arguments after `yarn gates` go to Playwright, for example `yarn gates e2e/smoke.spec.ts`. A full run (no arguments) also requires the e2e suite to have exactly as many tests as `e2e/test-count` says: raise it when you add tests. When a full run starts on a clean tree and passes, it records the commit as verified (in `.git/autonomy-verified`), which the merge-guard requires before an Autonomy run may merge.
 
 To run the e2e tests against a build you already have, with a local browser instead of the Docker one: `yarn e2e`. Run `npx playwright install chromium` once first.
 
@@ -44,6 +44,10 @@ Share pages and their OG images are counted by the server (see `app/lib/server-h
 `machinery/` holds the Autonomy system's machinery: TypeScript that Node 24 runs directly (no build step), linted and typechecked with the rest of the repo (its own `machinery/tsconfig.json` sets Node's module rules). Its service clients in `machinery/services/` (Netlify, Sentry in the EU region, GoatCounter, Search Console and GitHub) each read their base address from an environment variable: `NETLIFY_API_URL`, `SENTRY_URL`, `GOATCOUNTER_URL`, `SEARCH_CONSOLE_API_URL` with `GOOGLE_TOKEN_URL`, and `GITHUB_API_URL`. Without one, a client uses the production address.
 
 Its tests (`machinery/**/*.test.ts`, `node:test`) point those variables at a fake HTTP server for all five services (`machinery/test/fake-services.ts`; its `env` holds every address and a fake credential), and put a stub `claude` first on `PATH` (`machinery/test/stub-claude/`). `scriptClaude(runs)` scripts the stub: each call plays the next run, a list of stream-json events to emit (`rateLimitEvent`, `result`, …), waits, stderr text and an exit code, and every call is recorded.
+
+### Guard hooks
+
+`.claude/settings.json` wires four PreToolUse hooks from `machinery/hooks/` (Gate-guard, merge-guard, label-guard, branch-guard) and holds the allow list Autonomy runs use. The hooks enforce only when `AUTONOMY_RUN=1`, which the runner sets; in your own sessions they exit at once. What they enforce is in `CLAUDE.md`; the mechanical definition of weakening a Gate is `machinery/hooks/gate-files.ts`. Merging is off until `autonomy/merging` on `main` says `on`. The deploy watcher marks a watch in progress with a `deploy-watch` file in the state directory (`$AUTONOMY_STATE_DIR`, default `~/.local/state/autonomy`).
 
 ### Required flows
 

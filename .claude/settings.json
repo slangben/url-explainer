@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Read(/**)",
+      "Edit(/**)",
+      "Glob",
+      "Grep",
+      "Skill",
+      "WebSearch",
+      "WebFetch",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(yarn *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(scripts/gates.sh*)",
+      "Bash(bash scripts/gates.sh*)",
+      "Bash(mkdir *)",
+      "Bash(mv *)",
+      "Bash(cp *)",
+      "Bash(rm *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/gate-guard.ts\" || { echo 'gate-guard failed, so the call is blocked.' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/merge-guard.ts\" || { echo 'merge-guard failed, so the call is blocked.' >&2; exit 2; }"
+          },
+          {
+            "type": "command",
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/label-guard.ts\" || { echo 'label-guard failed, so the call is blocked.' >&2; exit 2; }"
+          },
+          {
+            "type": "command",
+            "command": "test \"$AUTONOMY_RUN\" = 1 || exit 0; node \"$CLAUDE_PROJECT_DIR/machinery/hooks/branch-guard.ts\" || { echo 'branch-guard failed, so the call is blocked.' >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}
