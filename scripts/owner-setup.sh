@@ -240,6 +240,7 @@ stage "Claude: the one-year setup-token"
 say "The Autonomy runs sign in to Claude with a long-lived token from your subscription."
 step "In another terminal on this server, run:  claude setup-token"
 step "Sign in when it asks, then copy the token it prints (it starts sk-ant-oat)."
+note "The token can wrap over two lines in the terminal: copy all of it, without the line break."
 PREVIOUS_TOKEN="$(_existing CLAUDE_CODE_OAUTH_TOKEN || true)"
 ask_secret CLAUDE_CODE_OAUTH_TOKEN "Paste the setup-token:"
 write_env CLAUDE_CODE_OAUTH_TOKEN "$CLAUDE_CODE_OAUTH_TOKEN"
@@ -253,7 +254,8 @@ say "Checking the token with a one-line Haiku run (and whether it reports usage)
 setup_token_works() {
   local out; out=$(cd "$(mktemp -d)" && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_CODE_OAUTH_TOKEN" \
     claude -p "Reply with the single word OK." --model haiku --max-turns 1 --output-format stream-json --verbose --no-session-persistence </dev/null 2>&1) || { printf '%s\n' "$out" | tail -5; return 1; }
-  grep -q '"type":"result"' <<<"$out" || { printf '%s\n' "$out" | tail -5; return 1; }
+  # A failed sign-in still ends in a result line: only one without an error counts.
+  grep '"type":"result"' <<<"$out" | grep -q '"is_error":false' || { grep '"type":"result"' <<<"$out" | grep -o '"result":"[^"]*"' || printf '%s\n' "$out" | tail -5; return 1; }
   if grep -q '"rate_limit_event"' <<<"$out" && grep -q 'utilization' <<<"$out"; then
     note "It reports usage, so the usage gate can stay on."
   else
