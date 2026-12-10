@@ -326,7 +326,8 @@ search_console_works() {
   ' "$ROOT/machinery/services/search-console.ts" "$SEARCH_CONSOLE_SITE"
 }
 check "the service account reads $SEARCH_CONSOLE_SITE" search_console_works
-note "A new user can take a few minutes to show up; re-run the wizard later if the check failed."
+note "If Search Console says the email is not found: Google has a known bug rejecting new service"
+note "accounts (May 2026). Try again in a few days: the key is saved, so the wizard skips ahead."
 pause
 
 # ── 6 ─────────────────────────────────────────────────────────────────────
@@ -352,6 +353,7 @@ stage "Netlify: email when a deploy fails"
 open_url "https://app.netlify.com/sites/url-explainer/configuration/notifications#deploy-notifications"
 step "Under Deploy notifications: Add notification → Email notification."
 step "Event to listen for: Deploy failed. Email: your address. Save."
+note "On the free plan Netlify offers only the deploy-request emails: then skip this stage."
 pause "Saved? Press Enter to check."
 netlify_email_works() {
   # shellcheck disable=SC1090
