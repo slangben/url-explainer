@@ -473,6 +473,27 @@ test("the drill runs only when the live deploy is the judged last good one", asy
   assert.deepEqual(s.netlify.calls, []);
 });
 
+test("the drill and the watcher each stand aside while the other holds the deploy-watch file", async () => {
+  const s = drillSetup();
+  writeFileSync(join(s.stateDir, "deploy-watch"), `${process.pid} drill\n`);
+
+  const drill = await s.start(["--drill"]);
+  assert.equal(drill.code, 1);
+  assert.match(drill.output, /another watch or drill is under way/);
+
+  s.netlify.add(s.github.push("v3\n"));
+  const watch = await s.start();
+  assert.equal(watch.code, 0);
+  assert.match(watch.output, /another watch or drill is under way/);
+  assert.deepEqual(s.netlify.calls, []);
+  assert.equal(readFileSync(join(s.stateDir, "deploy-watch"), "utf8"), `${process.pid} drill\n`, "the holder's file is left alone");
+
+  // A file left by a process that has ended is no obstacle.
+  writeFileSync(join(s.stateDir, "deploy-watch"), "999999999 drill\n");
+  assert.equal((await s.start(["--drill"])).code, 1, "main moved, so the live deploy isn't the last good one");
+  assert.doesNotMatch((await s.start(["--drill"])).output, /under way/);
+});
+
 test("the smoke links are Compatibility corpus entries, one per format", async () => {
   const { SHARE_LINKS } = (await import(join(ROOT, "e2e/corpus/share-links.ts"))) as {
     SHARE_LINKS: { name: string; format: string; data: string; texts: string[] }[];

@@ -107,6 +107,10 @@ class Watcher {
     if (sha === this.deployState.last_judged_sha) return 0;
 
     const marker = join(this.state, DEPLOY_WATCH_FILE);
+    if (heldByAnother(marker)) {
+      log("another watch or drill is under way; leaving it alone");
+      return 0;
+    }
     writeFileSync(marker, `${process.pid} ${sha}\n`);
     let fixRun: { sha: string; reason: string } | null = null;
     try {
@@ -119,13 +123,18 @@ class Watcher {
       return result;
     } finally {
       // Released before the Fix run, which needs to merge its revert.
-      rmSync(marker, { force: true });
+      release(marker);
       if (fixRun) this.startFixRun(fixRun.sha, fixRun.reason);
     }
   }
 
   /** The rollback drill: 0 if every step held. Production is back on the last good deploy either way, or stuck. */
   async drill(): Promise<number> {
+    const marker = join(this.state, DEPLOY_WATCH_FILE);
+    if (heldByAnother(marker)) {
+      log("no drill: another watch or drill is under way");
+      return 1;
+    }
     const { last_good_deploy_id: goodId, last_good_sha: goodSha, mode } = this.deployState;
     const live = (await this.netlify.get<{ published_deploy?: Deploy }>(`/sites/${this.siteId}`)).published_deploy;
     if (mode !== "auto" || !goodId || !goodSha || live?.id !== goodId || live.locked) {
@@ -139,7 +148,6 @@ class Watcher {
       return 1;
     }
 
-    const marker = join(this.state, DEPLOY_WATCH_FILE);
     writeFileSync(marker, `${process.pid} drill\n`);
     try {
       log(`drill: locking production on the previous deploy ${short(previous.commit_ref)} (${previous.id})`);
@@ -178,7 +186,7 @@ class Watcher {
       log(`drill passed: production is back on ${short(goodSha)}, unlocked, and passes its checks`);
       return 0;
     } finally {
-      rmSync(marker, { force: true });
+      release(marker);
     }
   }
 
@@ -423,6 +431,31 @@ class Watcher {
     this.deployState = { ...this.deployState, ...changes };
     writeDeployState(this.state, this.deployState);
   }
+}
+
+/** Whether the deploy-watch file is held by another process that is still running. */
+function heldByAnother(marker: string): boolean {
+  const pid = holder(marker);
+  if (!pid || pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function holder(marker: string): number | null {
+  try {
+    return Number(readFileSync(marker, "utf8").split(" ")[0]) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Removes the deploy-watch file, if this process holds it. */
+function release(marker: string) {
+  if (holder(marker) === process.pid) rmSync(marker, { force: true });
 }
 
 function message(error: unknown): string {
