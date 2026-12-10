@@ -523,6 +523,24 @@ test("a rate-limited service is asked again after the wait it names, and a missi
   assert.match(northStar, /Search Console: _Unavailable: SEARCH_CONSOLE_KEY_FILE is not set_/, "and a missing Search Console key doesn't hide the visitors");
 });
 
+test("production deploys are counted across pages of Netlify's deploy list", async () => {
+  const s = setup();
+  fakeEverythingElse();
+  const previews = Array.from({ length: 100 }, (_, n) => ({ id: `p${n}`, context: "deploy-preview", state: "ready", created_at: at(5) }));
+  const older = [
+    { id: "d1", context: "production", state: "ready", created_at: at(2) },
+    { id: "d2", context: "production", state: "error", created_at: at(1) },
+    { id: "d0", context: "production", state: "ready", created_at: at(-2) },
+  ];
+  fake.respond("netlify", "GET", `/sites/${SITE}/deploys`, (r) => ({ body: r.query.page === "2" ? older : r.query.page === "1" ? previews : [] }));
+  fakeGitHub();
+
+  const { code, output } = await s.run();
+
+  assert.equal(code, 0, output);
+  assert.match(section(reportBody(), "Production health"), /2 production deploys: 1 ready, 1 failed/);
+});
+
 test("a token expiring within 30 days gets one renewal Ask; later or unknown expiries get none", async () => {
   const soon = new Date(Date.now() + 29 * DAY).toISOString().slice(0, 10);
   const later = new Date(Date.now() + 31 * DAY).toISOString().slice(0, 10);

@@ -17,7 +17,13 @@ interface Deploy {
 }
 
 export async function deploys(netlify: JsonApi, siteId: string, week: ReportWeek): Promise<string> {
-  const all = await netlify.get<Deploy[]>(`/sites/${siteId}/deploys`, { per_page: 100 });
+  // Newest first: page until the deploys are older than the week.
+  const all: Deploy[] = [];
+  for (let page = 1; ; page++) {
+    const batch = await netlify.get<Deploy[]>(`/sites/${siteId}/deploys`, { per_page: 100, page });
+    all.push(...batch);
+    if (batch.length < 100 || batch.at(-1)!.created_at < week.start.toISOString()) break;
+  }
   const production = all.filter((d) => d.context === "production" && contains(week, d.created_at));
   const ready = production.filter((d) => d.state === "ready").length;
   const failed = production.filter((d) => d.state === "error").length;
