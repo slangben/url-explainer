@@ -1,0 +1,21 @@
+# The weekly Retro run: gathers the week's inputs, then one Claude run with
+# the retro skill. Started by autonomy-retro.timer five minutes after the
+# Improve run's timer; After= makes it wait until the Improve run has ended.
+# Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer Retro run
+After=autonomy-improve.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/retro.ts
+EnvironmentFile=%h/.config/autonomy/env
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# One run of 45 minutes, plus waiting for the lock behind Fix runs.
+TimeoutStartSec=3h
+KillMode=mixed
+TimeoutStopSec=5min
