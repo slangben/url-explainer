@@ -84,7 +84,10 @@ test("renaming a folder: Enter, blur, Escape, double-click", async ({ page }) =>
   await saveToLibrary(page, "Docs link");
   await menu(page, "Docs link").click();
   await action(page, "Move to").click();
-  await library(page).getByRole("group", { name: "Move to folder" }).getByRole("button", { name: "Guides" }).click();
+  const moveTo = library(page).getByRole("group", { name: "Move to folder" });
+  await moveTo.getByRole("button", { name: "Guides" }).click();
+  // The menu closes once the move is saved; until then it shows a second "Guides".
+  await expect(moveTo).toBeHidden();
   await name("Guides").dblclick();
   await input.click();
   await expect(library(page).getByText("Docs link")).toBeVisible();
