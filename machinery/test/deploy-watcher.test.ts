@@ -64,6 +64,9 @@ function fakeNetlify() {
   fake.respond("netlify", "GET", `/sites/${SITE_ID}/builds`, (r) => ({
     body: [...deploys.values()].filter((d) => d.sha === r.query.sha).map((d) => ({ id: `build-${d.id}`, sha: d.sha, deploy_id: d.id })),
   }));
+  fake.respond("netlify", "GET", `/sites/${SITE_ID}/deploys`, () => ({
+    body: [...deploys.values()].reverse().map((d) => ({ ...view(d), context: "production" })),
+  }));
   fake.respond("netlify", "GET", `/sites/${SITE_ID}`, () => ({
     body: { id: SITE_ID, published_deploy: site.published ? { ...view(deploys.get(site.published)!), locked: site.locked } : null },
   }));
@@ -412,6 +415,83 @@ test("if a newer deploy was published first, that one is judged", async () => {
 
   assert.equal(s.deployState().last_good_deploy_id, newest.id);
   assert.equal(s.deployState().last_judged_sha, newer);
+});
+
+/** For the drill: a second deploy, live and judged good, after the setup's first one. */
+function drillSetup(previous: Partial<FakeDeploy> = {}) {
+  const s = setup();
+  Object.assign(s.good, previous);
+  const sha = s.github.push("v2\n");
+  const current = s.netlify.add(sha);
+  writeDeployState(s.stateDir, { last_good_deploy_id: current.id, last_good_sha: sha, mode: "auto", last_judged_sha: sha });
+  // What /api/version reported while each deploy was published.
+  const versions: string[] = [];
+  fake.respond("site", "GET", "/api/version", () => {
+    const published = s.netlify.deploys.get(s.netlify.site.published!)!;
+    versions.push(published.sha);
+    return { body: { commit: published.broken === "version" ? "something-else" : published.sha } };
+  });
+  return { ...s, previous: s.good, current, versions };
+}
+
+test("the rollback drill locks the previous deploy, checks /api/version, then rolls forward and unlocks", async () => {
+  const s = drillSetup();
+
+  const { code, output } = await s.start(["--drill"]);
+
+  assert.equal(code, 0, output);
+  assert.deepEqual(s.netlify.calls, [`lock ${s.previous.id}`, `lock ${s.current.id}`, `unlock ${s.current.id}`]);
+  assert.ok(s.versions.includes(s.previous.sha), "/api/version was checked on the previous deploy");
+  assert.equal(s.versions.at(-1), s.current.sha, "and on the current one after rolling forward");
+  assert.deepEqual(s.netlify.site, { published: s.current.id, locked: false });
+  assert.deepEqual(s.deployState(), { last_good_deploy_id: s.current.id, last_good_sha: s.current.sha, mode: "auto", last_judged_sha: s.current.sha });
+  assert.deepEqual(s.signals(), [], "a drill raises no signal");
+  assert.equal(s.runLog().length, 0, "and starts no Fix run");
+  assert.match(output, /drill passed/);
+});
+
+test("a drill whose previous deploy fails its checks still rolls forward, and fails", async () => {
+  const s = drillSetup({ broken: "version" });
+
+  const { code, output } = await s.start(["--drill"]);
+
+  assert.equal(code, 1, output);
+  assert.deepEqual(s.netlify.calls, [`lock ${s.previous.id}`, `lock ${s.current.id}`, `unlock ${s.current.id}`]);
+  assert.deepEqual(s.netlify.site, { published: s.current.id, locked: false });
+  assert.equal(s.deployState().mode, "auto");
+  assert.match(output, /drill failed: the previous deploy failed its checks:\n- \/api\/version: reports something-else/);
+});
+
+test("the drill runs only when the live deploy is the judged last good one", async () => {
+  const s = drillSetup();
+  s.netlify.add(s.github.push("v3\n"));
+
+  const { code, output } = await s.start(["--drill"]);
+
+  assert.equal(code, 1);
+  assert.match(output, /isn't the last good deploy/);
+  assert.deepEqual(s.netlify.calls, []);
+});
+
+test("the drill and the watcher each stand aside while the other holds the deploy-watch file", async () => {
+  const s = drillSetup();
+  writeFileSync(join(s.stateDir, "deploy-watch"), `${process.pid} drill\n`);
+
+  const drill = await s.start(["--drill"]);
+  assert.equal(drill.code, 1);
+  assert.match(drill.output, /another watch or drill is under way/);
+
+  s.netlify.add(s.github.push("v3\n"));
+  const watch = await s.start();
+  assert.equal(watch.code, 0);
+  assert.match(watch.output, /another watch or drill is under way/);
+  assert.deepEqual(s.netlify.calls, []);
+  assert.equal(readFileSync(join(s.stateDir, "deploy-watch"), "utf8"), `${process.pid} drill\n`, "the holder's file is left alone");
+
+  // A file left by a process that has ended is no obstacle.
+  writeFileSync(join(s.stateDir, "deploy-watch"), "999999999 drill\n");
+  assert.equal((await s.start(["--drill"])).code, 1, "main moved, so the live deploy isn't the last good one");
+  assert.doesNotMatch((await s.start(["--drill"])).output, /under way/);
 });
 
 test("the smoke links are Compatibility corpus entries, one per format", async () => {

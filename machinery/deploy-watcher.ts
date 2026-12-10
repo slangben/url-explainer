@@ -3,7 +3,7 @@
  * `main`, the owner's pushes included, and rolls production back when one is
  * bad. A timer starts it every few minutes:
  *
- *   node machinery/deploy-watcher.ts [--sha <commit>]
+ *   node machinery/deploy-watcher.ts [--sha <commit> | --drill]
  *
  * If the newest commit on `main` (or --sha) hasn't been judged yet, it:
  * 1. detects its deploy: builds?sha= → deploys/{id} → ready (or error), then
@@ -22,6 +22,10 @@
  *    rollback;
  * 7. if a rollback fails, opens an `autonomy:stuck` issue and stops: in
  *    `stuck` mode it does nothing until the owner resets deploy-state.json.
+ *
+ * With --drill it rehearses a rollback on production instead: it locks the
+ * deploy before the last good one, checks it (/api/version included), then
+ * rolls forward to the last good deploy and unlocks. No signal, no Fix run.
  *
  * While it watches it holds the deploy-watch file, and its state
  * (deploy-state.json) tells the merge-guard what has been judged.
@@ -103,6 +107,10 @@ class Watcher {
     if (sha === this.deployState.last_judged_sha) return 0;
 
     const marker = join(this.state, DEPLOY_WATCH_FILE);
+    if (heldByAnother(marker)) {
+      log("another watch or drill is under way; leaving it alone");
+      return 0;
+    }
     writeFileSync(marker, `${process.pid} ${sha}\n`);
     let fixRun: { sha: string; reason: string } | null = null;
     try {
@@ -115,8 +123,70 @@ class Watcher {
       return result;
     } finally {
       // Released before the Fix run, which needs to merge its revert.
-      rmSync(marker, { force: true });
+      release(marker);
       if (fixRun) this.startFixRun(fixRun.sha, fixRun.reason);
+    }
+  }
+
+  /** The rollback drill: 0 if every step held. Production is back on the last good deploy either way, or stuck. */
+  async drill(): Promise<number> {
+    const marker = join(this.state, DEPLOY_WATCH_FILE);
+    if (heldByAnother(marker)) {
+      log("no drill: another watch or drill is under way");
+      return 1;
+    }
+    const { last_good_deploy_id: goodId, last_good_sha: goodSha, mode } = this.deployState;
+    const live = (await this.netlify.get<{ published_deploy?: Deploy }>(`/sites/${this.siteId}`)).published_deploy;
+    if (mode !== "auto" || !goodId || !goodSha || live?.id !== goodId || live.locked) {
+      log(`no drill: the live deploy (${short(live?.commit_ref)}) isn't the last good deploy (${short(goodSha)}), or production isn't on auto-publishing. Let the watcher judge main first.`);
+      return 1;
+    }
+    const deploys = await this.netlify.get<(Deploy & { context?: string })[]>(`/sites/${this.siteId}/deploys`, { per_page: 50 });
+    const previous = deploys.find((d) => d.context === "production" && d.state === "ready" && d.id !== goodId && Date.parse(d.created_at) < Date.parse(live.created_at));
+    if (!previous) {
+      log("no drill: there is no earlier production deploy to roll back to");
+      return 1;
+    }
+
+    writeFileSync(marker, `${process.pid} drill\n`);
+    try {
+      log(`drill: locking production on the previous deploy ${short(previous.commit_ref)} (${previous.id})`);
+      let failure: string | null = null;
+      try {
+        await this.netlify.post(`/deploys/${previous.id}/lock`);
+        this.save({ mode: "locked" });
+        const published = await this.waitForSite((site) => site.published_deploy?.id === previous.id && site.published_deploy?.locked === true);
+        if (!published) failure = `after the lock call, ${previous.id} wasn't the published, locked deploy`;
+        else {
+          const failures = await smokeCheck(this.config.siteUrl, previous.commit_ref ?? "", this.smokeOptions());
+          if (failures.length) failure = `the previous deploy failed its checks:\n- ${failures.join("\n- ")}`;
+          else log(`drill: ${short(previous.commit_ref)} is live and locked, and passes its checks (/api/version included)`);
+        }
+      } catch (error) {
+        failure = `locking ${previous.id} failed: ${message(error)}`;
+      }
+
+      log(`drill: rolling forward to ${short(goodSha)} and unlocking`);
+      try {
+        await this.netlify.post(`/deploys/${goodId}/lock`);
+        await this.netlify.post(`/deploys/${goodId}/unlock`);
+      } catch (error) {
+        return this.stuck(goodSha, "the rollback drill", `rolling forward to ${goodId} and unlocking failed: ${message(error)}`);
+      }
+      const unlocked = await this.waitForSite((site) => site.published_deploy?.id === goodId && !site.published_deploy?.locked);
+      if (!unlocked) return this.stuck(goodSha, "the rollback drill", `after lock and unlock, ${goodId} wasn't the published, unlocked deploy`);
+      this.save({ mode: "auto" });
+      const after = await smokeCheck(this.config.siteUrl, goodSha, this.smokeOptions());
+      if (after.length) failure = `after rolling forward, ${short(goodSha)} fails its checks:\n- ${after.join("\n- ")}`;
+
+      if (failure) {
+        log(`drill failed: ${failure}`);
+        return 1;
+      }
+      log(`drill passed: production is back on ${short(goodSha)}, unlocked, and passes its checks`);
+      return 0;
+    } finally {
+      release(marker);
     }
   }
 
@@ -363,6 +433,31 @@ class Watcher {
   }
 }
 
+/** Whether the deploy-watch file is held by another process that is still running. */
+function heldByAnother(marker: string): boolean {
+  const pid = holder(marker);
+  if (!pid || pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function holder(marker: string): number | null {
+  try {
+    return Number(readFileSync(marker, "utf8").split(" ")[0]) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Removes the deploy-watch file, if this process holds it. */
+function release(marker: string) {
+  if (holder(marker) === process.pid) rmSync(marker, { force: true });
+}
+
 function message(error: unknown): string {
   return error instanceof Error ? error.message.split("\n")[0] : String(error);
 }
@@ -372,11 +467,12 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { sha: { type: "string" } } });
+  const { values } = parseArgs({ options: { sha: { type: "string" }, drill: { type: "boolean" } } });
   const env = process.env;
   const config = JSON.parse(readFileSync(env.AUTONOMY_DEPLOY_CONFIG || join(MACHINERY_ROOT, "autonomy/deploy-watcher.json"), "utf8")) as DeployWatcherConfig;
   const repo = env.AUTONOMY_REPO || dirname(git(MACHINERY_ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"));
-  return new Watcher(env, config, defaultStateDir(env), repo).run(values.sha);
+  const watcher = new Watcher(env, config, defaultStateDir(env), repo);
+  return values.drill ? watcher.drill() : watcher.run(values.sha);
 }
 
 if (import.meta.main) {
