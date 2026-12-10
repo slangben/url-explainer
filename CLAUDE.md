@@ -17,6 +17,7 @@ Use the words in `GLOSSARY.md` (Share link, Gate, Ask, Design change, …), and 
 - Editing existing test bodies is fine. Removing tests, or adding `skip`, `fixme`, `only` or retries, weakens a Gate.
 - When you add e2e tests, raise `e2e/test-count` to the new total (the Gate runner says so).
 - Snapshot baselines (`e2e/__snapshots__/`) change only in a Design change.
+- GitHub comments that report your own work (smoke tests, research, status) end with `<!-- autonomy-system -->`, in interactive sessions too: the machinery reads an unmarked comment as the owner's word. Leave the marker off when you record the owner's decision, and off issues you file for the owner.
 
 ## Gates and Asks (ADR 0001)
 
