@@ -24,7 +24,7 @@ Use the words in `GLOSSARY.md` (Share link, Gate, Ask, Design change, …), and 
 
 Changes merge without human review when every Gate passes. The exception: **a change that weakens a Gate is an Ask**, never merged autonomously. A change weakens a Gate if it:
 
-- changes a locked file at all: `scripts/gates.sh`, `e2e/coverage/` (including the exclusion file), `machinery/hooks/`, `.claude/settings.json`, `autonomy/owner-rules.md`, `autonomy/merging`, `autonomy/runner.json` (the run caps), `autonomy/deploy-watcher.json`, `autonomy/poller.json`, `autonomy/improve.json`;
+- changes a locked file at all: `scripts/gates.sh`, `e2e/coverage/` (including the exclusion file), `machinery/hooks/`, `.claude/settings.json`, `autonomy/owner-rules.md`, `autonomy/merging`, `autonomy/runner.json` (the run caps), `autonomy/deploy-watcher.json`, `autonomy/poller.json`, `autonomy/improve.json`, `autonomy/report.json`;
 - changes an additions-only Gate definition file other than by adding lines: `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json`, `machinery/tsconfig.json`, `e2e/required-flows.ts`, `e2e/corpus/`, `e2e/analytics-gate.ts`, `machinery/test/hooks/`;
 - lowers `e2e/test-count`;
 - adds `skip`, `fixme`, `only` or `fail` markers, or retries, to tests or their config;

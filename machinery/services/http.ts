@@ -16,6 +16,16 @@ export interface JsonApi {
 }
 
 const GET_ATTEMPTS = 3;
+/** The longest a rate-limited GET waits before asking again. */
+const MAX_RATE_LIMIT_WAIT_MS = 10_000;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The wait a 429 names in its Retry-After header (seconds), capped. */
+function retryAfter(response: Response): number | null {
+  const seconds = Number(response.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RATE_LIMIT_WAIT_MS) : null;
+}
 
 /**
  * @param service the name errors carry
@@ -43,16 +53,20 @@ export function jsonApi(
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     // A GET can be sent again safely. After a long Claude run the kept-alive
-    // connection may be gone, and fetch fails instead of reconnecting.
+    // connection may be gone, and fetch fails instead of reconnecting; and a
+    // rate-limited GET (429) is worth asking again after the wait it names.
     let response: Response;
     for (let attempt = 1; ; attempt++) {
       try {
         response = await send();
-        break;
       } catch (error) {
         if (method !== "GET" || attempt === GET_ATTEMPTS) throw error;
-        await new Promise((r) => setTimeout(r, 500 * attempt));
+        await sleep(500 * attempt);
+        continue;
       }
+      if (response.status !== 429 || method !== "GET" || attempt === GET_ATTEMPTS) break;
+      await response.body?.cancel();
+      await sleep(retryAfter(response) ?? 1000 * attempt);
     }
     const text = await response.text();
     if (!response.ok) {

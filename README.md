@@ -79,6 +79,25 @@ Then it starts up to 5 item runs, one Claude run each, with the `improve` skill,
 
 A run with nothing to do says so and doesn't use up an item. Its settings are in `autonomy/improve.json`.
 
+### Weekly report
+
+`machinery/report.ts` runs on Mondays at 07:00 and covers the ISO week that just ended. It gathers, from GoatCounter, Search Console, Sentry, Netlify, the run log and GitHub:
+
+1. the North Star (weekly visitors to pages, without events or OG images) and Search Console clicks and impressions, over five weeks;
+2. a three-line Summary, written by one short Claude run from the rest;
+3. Shipped: merged PRs grouped into Fix, Improve, Design change (with before and after snapshots), Retro and the owner's;
+4. Production health: deploys, rollbacks, new and resolved Sentry errors, the Gate status of `main`, and when the credentials expire;
+5. Usage: pageviews, events and Hits per Share link format, against last week;
+6. Learned: instruction changes, and four-week trends in Fix run success, rollbacks, stuck signals, vetoes and first-attempt Gate failures;
+7. new Ideas with their veto deadlines;
+8. Ideas acted on, and metric follow-ups due;
+9. open Asks with their age;
+10. stuck signals;
+11. event registry changes (`app/lib/analytics.ts` on `main`);
+12. the week's peak Claude usage.
+
+A section that can't be gathered says why. The report is the pinned issue `Weekly report <ISO year>-W<week>` (label `autonomy:report`); last week's is unpinned and closed. A second run in the same week updates the issue. It also opens a renewal Ask 30 days before the setup-token or the Netlify token expires; the dates are in `autonomy/report.json`.
+
 ### Retro run
 
 `machinery/retro.ts` runs on Sundays straight after the Improve run. It gathers the week's inputs:

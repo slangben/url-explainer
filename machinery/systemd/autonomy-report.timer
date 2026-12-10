@@ -1,0 +1,11 @@
+# Mondays at 07:00, server time. A report missed while the server was off
+# runs at boot.
+[Unit]
+Description=URL Explainer Weekly report, Mondays at 07:00
+
+[Timer]
+OnCalendar=Mon *-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,19 @@
+# The Weekly report: gathers the week before, has one short Claude run write
+# the Summary, and publishes the pinned report issue. Started by
+# autonomy-report.timer. Install: see machinery/systemd/README.md.
+[Unit]
+Description=URL Explainer Weekly report
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/autonomy/machinery
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery fetch -q origin main
+ExecStartPre=/usr/bin/git -C %h/.local/share/autonomy/machinery checkout -q --detach --force origin/main
+ExecStart=/usr/bin/env node machinery/report.ts
+EnvironmentFile=%h/.config/autonomy/env
+Environment=PATH=%h/.local/share/autonomy/node/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+# One short run, plus waiting for the lock behind other runs.
+TimeoutStartSec=2h
+KillMode=mixed
+TimeoutStopSec=5min

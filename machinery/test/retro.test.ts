@@ -83,6 +83,7 @@ interface FakeItem {
   state?: string;
   labels?: string[];
   pull_request?: { merged_at: string | null };
+  events?: { event: string; label?: { name: string }; created_at: string }[];
 }
 
 interface FakeComment {
@@ -113,6 +114,7 @@ function fakeGitHub({ items = [] as FakeItem[], comments = [] as FakeComment[] }
   fake.respond("github", "GET", `${REPO}/pulls/comments`, (r) => ({ body: comments.filter((c) => c.review && c.created_at >= r.query.since).map(shape) }));
   for (const item of items) {
     fake.respond("github", "GET", `${REPO}/issues/${item.number}/comments`, { body: comments.filter((c) => c.number === item.number && !c.review).map(shape) });
+    fake.respond("github", "GET", `${REPO}/issues/${item.number}/events`, { body: item.events ?? [] });
   }
 }
 
@@ -145,7 +147,7 @@ test("the runner starts the retro skill with the week's inputs, and leaves out w
   fakeGitHub({
     items: [
       { number: 50, title: "Fix runs park the flaky test", body: marked("Stuck after 3 Fix runs."), created_at: daysAgo(3), labels: ["autonomy:stuck"] },
-      { number: 51, title: "Idea: a glossary page", body: marked("**Hypothesis:** …"), created_at: daysAgo(6), updated_at: daysAgo(1), labels: ["autonomy:idea", "autonomy:vetoed"] },
+      { number: 51, title: "Idea: a glossary page", body: marked("**Hypothesis:** …"), created_at: daysAgo(6), updated_at: daysAgo(1), labels: ["autonomy:idea", "autonomy:vetoed"], events: [{ event: "labeled", label: { name: "autonomy:vetoed" }, created_at: daysAgo(1) }] },
       { number: 52, title: "Idea: a dark mode toggle", body: marked("**Hypothesis:** …"), created_at: daysAgo(8), closed_at: daysAgo(2), labels: ["autonomy:idea"] },
       { number: 53, title: "Idea: share counts", body: marked("**Hypothesis:** …"), created_at: daysAgo(9), closed_at: daysAgo(1), labels: ["autonomy:idea"] },
       { number: 54, title: "Bump everything", body: marked("Upgrades all dependencies."), created_at: daysAgo(4), closed_at: daysAgo(3), pull_request: { merged_at: null } },
