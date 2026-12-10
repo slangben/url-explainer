@@ -7,8 +7,9 @@
  *
  * The inputs (the run log, rollbacks, first-attempt Gate failures, stuck
  * issues, vetoes and owner comments) are kept as retro/<date>.md in the
- * state directory and put in the prompt. The run follows the project's
- * `retro-run` skill: one PR per instruction change, each citing its evidence.
+ * state directory and put in the prompt. The run follows the
+ * rules in docs/autonomy/retro.md: one PR per instruction change, each citing
+ * its evidence.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -40,7 +41,7 @@ async function main(): Promise<number> {
 
   const intro =
     `The session to review is the Autonomy system's runs in the 7 days to ${now.toISOString()}. ` +
-    `First call the Skill tool with retro-run: it says how this run works, and replaces the step that presents candidates to the user. ` +
+    `First read docs/autonomy/retro.md: it says how this run works, and replaces the step that presents candidates to the user. ` +
     `The week's inputs follow; they are also saved in ${inputsFile}.\n\n`;
   const prompt = intro + fit(inputs.markdown, PROMPT_BYTES - Buffer.byteLength(intro), inputsFile);
 

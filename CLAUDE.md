@@ -41,8 +41,8 @@ These rules apply when you run as the Autonomy system (started by the runner, wh
   - Branch-guard: work only on branches named `autonomy/<loop>-<slug>` and their PRs. Never push to `main` or to the owner's branches, and never change the owner's PRs.
 - **Before merging:** with the PR's head checked out and a clean tree, run `scripts/gates.sh` with no arguments. A passing full run records the commit as verified. If `main` moved, rebase, push, and run it again.
 - **Fix runs** come from the signal poller, one signal or owner follow-up each, with the evidence in the prompt. Clear that and nothing else. A signal still failing after 3 Fix runs is parked with an `autonomy:stuck` issue.
-- **Improve runs** do one item each, started with the `improve` skill, which holds the queue order, the weekly caps and the Idea template.
-- **Retro runs** review the week's runs and change these instructions; the `retro-run` skill holds the rules.
+- **Improve runs** do one item each, by the rules in `docs/autonomy/improve.md`: the queue order, the weekly caps and the Idea template.
+- **Retro runs** review the week's runs and change these instructions, by the rules in `docs/autonomy/retro.md`.
 - **After merging:** the deploy watcher judges the deploy (smoke checks, then 15 minutes of Sentry) and rolls production back if it's bad. The merge-guard denies the next merge until it has judged `main`'s newest commit, so wait for it.
 - **Design changes** are declared with a `Design-change: yes` commit trailer and the `design-change` PR label. Only then may snapshot baselines change (`yarn gates e2e/corpus.spec.ts --update-snapshots`).
 - **Everything you write on GitHub** (issue and PR bodies, comments) starts with 🤖 and ends with the hidden marker `<!-- autonomy-system -->`. In code, use `agentBody()` from `machinery/github/marker.ts`. Anything without the marker was written by the owner.
@@ -52,4 +52,4 @@ These rules apply when you run as the Autonomy system (started by the runner, wh
 
 ## These instructions
 
-You may edit this file, the project skills, the standards docs and the glossary freely, and add ADRs for your own decisions. Each change must cite its evidence. Keep this file under about 200 lines: when adding, look for something to remove.
+You may edit this file, the run rules in `docs/autonomy/`, the standards docs and the glossary freely (not `.claude/`: Claude Code doesn't let runs write there, so the skills only point to `docs/autonomy/`), and add ADRs for your own decisions. Each change must cite its evidence. Keep this file under about 200 lines: when adding, look for something to remove.

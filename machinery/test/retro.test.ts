@@ -170,7 +170,7 @@ test("the runner starts the retro skill with the week's inputs, and leaves out w
   const [prompt] = s.prompts();
   assert.equal(s.prompts().length, 1);
   assert.match(prompt, /^\/mattpocock-skills:retro /, "the plugin's retro skill starts the run");
-  assert.match(prompt, /retro-run/, "and the run is pointed at the project skill with its rules");
+  assert.ok(prompt.includes("docs/autonomy/retro.md"), "and the run is pointed at the rules doc");
 
   // The week's run log, not last week's.
   assert.match(prompt, /fix sentry-1: failed, 15 min\. The Gates failed on a flaky e2e test twice\./);
@@ -254,9 +254,9 @@ test("a very long week is cut to fit the prompt, pointing at the full inputs", a
   assert.ok(s.savedInputs().length > 200_000, "the saved inputs are complete");
 });
 
-test("the retro-run skill holds the rules the prompt points to", () => {
-  const skill = readFileSync(join(ROOT, ".claude/skills/retro-run/SKILL.md"), "utf8");
-  assert.match(skill, /^---\nname: retro-run\n/);
+test("the Retro rules doc holds the rules the prompt points to", () => {
+  const skill = readFileSync(join(ROOT, "docs/autonomy/retro.md"), "utf8");
+  assert.match(skill, /^# Retro run\n/);
   assert.match(skill, /one PR per change/i);
   assert.match(skill, /cite[s]? (its|the) evidence/i);
   assert.match(skill, /remov/i);
@@ -264,6 +264,12 @@ test("the retro-run skill holds the rules the prompt points to", () => {
   assert.match(skill, /NOTHING TO CHANGE/);
   assert.match(skill, /Ask/);
   assert.match(skill, /autonomy\/retro-/);
+});
+
+test("runs may read the transcripts and saved inputs the Retro prompt points to", () => {
+  const { permissions } = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8")) as { permissions: { allow: string[] } };
+  assert.ok(permissions.allow.includes("Read(~/.local/state/autonomy/runs/**)"));
+  assert.ok(permissions.allow.includes("Read(~/.local/state/autonomy/retro/**)"));
 });
 
 test("the Retro timer fires after the Improve run's, and the service waits for the Improve run", () => {
