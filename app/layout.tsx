@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // production, also from deploy previews and local runs.
   metadataBase: new URL("https://url-explainer.com"),
   title: {
-    default: "URL Explainer",
+    default: "URL Explainer — Parse and Annotate Any URL",
     template: "%s — URL Explainer",
   },
   description:
