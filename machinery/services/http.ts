@@ -15,6 +15,8 @@ export interface JsonApi {
   post<T = unknown>(path: string, body?: unknown): Promise<T>;
 }
 
+const GET_ATTEMPTS = 3;
+
 /**
  * @param service the name errors carry
  * @param headers sent with every request; a function is called per request
@@ -31,14 +33,27 @@ export function jsonApi(
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
-    const response = await fetch(url, {
-      method,
-      headers: {
-        ...(typeof headers === "function" ? await headers() : headers),
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const send = async () =>
+      fetch(url, {
+        method,
+        headers: {
+          ...(typeof headers === "function" ? await headers() : headers),
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    // A GET can be sent again safely. After a long Claude run the kept-alive
+    // connection may be gone, and fetch fails instead of reconnecting.
+    let response: Response;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        response = await send();
+        break;
+      } catch (error) {
+        if (method !== "GET" || attempt === GET_ATTEMPTS) throw error;
+        await new Promise((r) => setTimeout(r, 500 * attempt));
+      }
+    }
     const text = await response.text();
     if (!response.ok) {
       throw new Error(`${service}: ${method} ${path} answered ${response.status}: ${text.slice(0, 500)}`);

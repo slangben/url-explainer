@@ -290,6 +290,44 @@ test("at most 5 items, and an item with nothing to do doesn't count", async () =
   assert.match(prompts[5], /issue #65/);
 });
 
+test("a runner error stops the Improve run instead of failing every item the same way", async () => {
+  const s = setup();
+  fakeGitHub({
+    issues: Array.from({ length: 3 }, (_, n) => ({ number: 60 + n, title: `Request ${n}`, body: "Please", created_at: daysAgo(8 - n), labels: [] })),
+  });
+  fakeSeo();
+  const broken = join(s.stateDir, "..", "runner-broken.json");
+  writeFileSync(broken, JSON.stringify({ usageGate: false, usageLimit: 0.9, pingModel: "haiku", timeoutMinutes: 1, maxTurns: 5, stopGraceSeconds: 1, killGraceSeconds: 1, lockPollSeconds: 0.1, setup: ["no-such-setup-command"] }));
+
+  const { code, output } = await s.run({ AUTONOMY_CONFIG: broken });
+
+  const runs = readFileSync(join(s.stateDir, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(runs.length, 1, "one failed run, not one per item");
+  assert.match(runs[0].note, /runner error/);
+  assert.match(output, /runner itself failed/);
+  assert.equal(code, 1);
+});
+
+test("a dropped connection while recounting the week's caps is retried, and the run goes on", async () => {
+  const s = setup([[{ emit: result({ text: "Done" }) }], [{ emit: result({ text: "Done" }) }]], { maxItems: 2 });
+  fakeGitHub();
+  fakeSeo();
+  let dropped = false;
+  fake.respond("github", "GET", `${REPO}/issues`, () => {
+    if (s.prompts().length === 1 && !dropped) {
+      dropped = true;
+      return { drop: true };
+    }
+    return { body: [] };
+  });
+
+  const { code, output } = await s.run();
+
+  assert.ok(dropped, "the recount after the first item met a dropped connection");
+  assert.equal(code, 0, output);
+  assert.equal(s.prompts().length, 2, "the second item still ran");
+});
+
 test("the open item is told the week's remaining Idea and Design change allowance", async () => {
   const s = setup();
   fakeGitHub({

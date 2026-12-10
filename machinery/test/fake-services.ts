@@ -32,6 +32,8 @@ export interface FakeResponse {
   status?: number;
   body?: unknown;
   headers?: Record<string, string>;
+  /** Close the connection without answering, as a dropped keep-alive socket does. */
+  drop?: boolean;
 }
 
 export type Responder = FakeResponse | ((request: RecordedRequest) => FakeResponse);
@@ -93,6 +95,10 @@ export async function startFakeServices(): Promise<FakeServices> {
       response = { status: 404, body: { error: `no fake route for ${request.method} /${prefix}${request.path}` } };
     }
 
+    if (response.drop) {
+      req.socket.destroy();
+      return;
+    }
     const body = response.body === undefined ? "" : typeof response.body === "string" ? response.body : JSON.stringify(response.body);
     res.writeHead(response.status ?? 200, {
       ...(typeof response.body === "string" ? { "content-type": "text/plain" } : { "content-type": "application/json" }),

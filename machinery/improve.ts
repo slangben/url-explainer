@@ -92,6 +92,12 @@ async function main(): Promise<number> {
       log(`the run was ${run.outcome}; stopping the Improve run`);
       break;
     }
+    // The runner failing before Claude started (setup, worktree, lock) would
+    // fail every item the same way.
+    if (run.note.startsWith("runner error:") || run.note === NO_LOG_LINE) {
+      log(`the runner itself failed (${firstLine(run.note)}); stopping the Improve run`);
+      return 1;
+    }
     if (run.note.includes(NOTHING_TO_DO)) {
       log(`${runItem}: nothing to do`);
       if (!next) break;
@@ -105,6 +111,8 @@ async function main(): Promise<number> {
   log(`done: ${items} item(s)`);
   return 0;
 }
+
+const NO_LOG_LINE = "the runner wrote no log line";
 
 function firstLine(text: string): string {
   return text.split("\n").find((l) => l.trim())?.slice(0, 200) ?? "";
@@ -124,7 +132,7 @@ function startRun(state: string, env: NodeJS.ProcessEnv, item: string, prompt: s
     .map((l) => JSON.parse(l) as { item: string; outcome: string; pr: string | null; note: string })
     .filter((l) => l.item === item)
     .at(-1);
-  return written ?? { outcome: "failed", pr: null, note: "the runner wrote no log line" };
+  return written ?? { outcome: "failed", pr: null, note: NO_LOG_LINE };
 }
 
 function doneSoFar(done: string[]): string {
