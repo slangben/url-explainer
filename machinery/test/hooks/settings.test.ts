@@ -99,8 +99,8 @@ test("the settings hold an explicit allow list, with no catch-all and no default
   assert.equal(settings.permissions.defaultMode, undefined);
 });
 
-test("merging is off in the repo, as the Bootstrap starts", () => {
-  assert.equal(readFileSync(join(ROOT, "autonomy/merging"), "utf8").trim(), "off");
+test("the merging switch says on or off (it started off; the owner turned it on at Switch-on, #44)", () => {
+  assert.match(readFileSync(join(ROOT, "autonomy/merging"), "utf8"), /^(on|off)\n$/);
 });
 
 test("the Owner rules file starts with the first rule", () => {
