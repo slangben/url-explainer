@@ -27,9 +27,7 @@ export async function GET(
 async function image(breakdown: UrlBreakdown | null): Promise<Response> {
   if (!breakdown) return messageImage("Invalid URL breakdown");
 
-  // Rendered up front, so a failure can still get an image. Satori can't
-  // render every script: for Arabic, say, the font next/og fetches uses an
-  // OpenType feature it doesn't support.
+  // Rendered up front, so a failure can still get an image.
   try {
     const image = breakdownImage(breakdown);
     return new Response(await image.arrayBuffer(), { status: image.status, headers: image.headers });
@@ -67,6 +65,16 @@ function messageImage(message: string) {
     ),
     { width: 1200, height: 630 }
   );
+}
+
+// Satori can't render Arabic text: shaping it needs an OpenType feature (in
+// the font next/og fetches) that satori throws on.
+const ARABIC = /[\u{600}-\u{6FF}]+(?:\s+[\u{600}-\u{6FF}]+)*/gu;
+
+/** Text for the image: without what satori can't render, and cut to `max` characters. */
+function excerpt(text: string, max: number): string {
+  const drawable = text.replace(ARABIC, "…");
+  return drawable.length > max ? drawable.slice(0, max) + "…" : drawable;
 }
 
 function breakdownImage(breakdown: UrlBreakdown) {
@@ -118,7 +126,7 @@ function breakdownImage(breakdown: UrlBreakdown) {
             }}
           >
             {colorizeUrl(breakdown.originalUrl, breakdown.segments).map((piece, i) => {
-              const text = piece.text.length > 30 ? piece.text.slice(0, 30) + "…" : piece.text;
+              const text = excerpt(piece.text, 30);
               if (!piece.segment) {
                 return (
                   <span key={i} style={{ color: "#a1a1aa" }}>{text}</span>
@@ -176,18 +184,18 @@ function breakdownImage(breakdown: UrlBreakdown) {
                 </div>
                 {isParam ? (
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", fontFamily: "monospace", fontSize: 16, color: colors.text, fontWeight: 600 }}>
-                    <span>{paramKey.length > 20 ? paramKey.slice(0, 20) + "…" : paramKey}</span>
+                    <span>{excerpt(paramKey, 20)}</span>
                     <span style={{ opacity: 0.5 }}>=</span>
-                    <span>{paramVal.length > 30 ? paramVal.slice(0, 30) + "…" : paramVal}</span>
+                    <span>{excerpt(paramVal, 30)}</span>
                   </div>
                 ) : (
                   <div style={{ fontSize: 16, fontFamily: "monospace", color: colors.text, fontWeight: 600 }}>
-                    {seg.value.length > 40 ? seg.value.slice(0, 40) + "…" : seg.value}
+                    {excerpt(seg.value, 40)}
                   </div>
                 )}
                 {seg.description && (
                   <div style={{ fontSize: 14, color: colors.text, opacity: 0.6, marginLeft: "auto" }}>
-                    {seg.description.length > 50 ? seg.description.slice(0, 50) + "…" : seg.description}
+                    {excerpt(seg.description, 50)}
                   </div>
                 )}
               </div>

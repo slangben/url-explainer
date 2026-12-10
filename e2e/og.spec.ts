@@ -47,9 +47,22 @@ test("an invalid Share link gets the fallback preview", async ({ request }) => {
 });
 
 test("a Share link the renderer can't draw still gets a preview image", async ({ request }) => {
-  // Arabic: the font next/og fetches for it uses an OpenType feature satori rejects.
-  const arabic = segments.map((s) => (s.type === "hash" ? { ...s, description: "وصف باللغة العربية" } : s));
-  expect((await ogImage(request, v2(arabic))).length).toBeGreaterThan(0);
+  // A segment that isn't one, as in a corrupted link.
+  const broken = encodeUrl(JSON.stringify({ v: 2, url, segments: [null] }));
+  expect((await ogImage(request, broken)).length).toBeGreaterThan(0);
+});
+
+test("a preview leaves Arabic text out and shows everything else", async ({ request }) => {
+  // The font next/og fetches for Arabic uses an OpenType feature satori rejects.
+  const preview = (text: string) => {
+    // One length for every URL: the image's height depends on it. The padding is cut.
+    const textUrl = `https://example.com/docs?q=${encodeURIComponent(text)}#install`.padEnd(300, "x");
+    const described = parseUrl(textUrl).map((s) => (s.type === "hash" ? { ...s, description: `Install: ${text}` } : s));
+    return ogImage(request, encodeUrl(JSON.stringify({ v: 2, url: textUrl, segments: described })));
+  };
+  for (const arabic of ["وصف باللغة العربية", "؟", "توضیح، فارسی"]) {
+    expect((await preview(arabic)).equals(await preview("…")), arabic).toBe(true);
+  }
 });
 
 test("a Share link with more segments than fit still gets a preview image", async ({ request }) => {
