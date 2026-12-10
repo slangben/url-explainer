@@ -3,6 +3,8 @@
   "permissions": {
     "allow": [
       "Read(/**)",
+      "Read(~/.local/state/autonomy/runs/**)",
+      "Read(~/.local/state/autonomy/retro/**)",
       "Edit(/**)",
       "Glob",
       "Grep",

@@ -14,7 +14,8 @@
  *       within the week's caps (3 new Ideas, 1 Design change).
  *    A run that finds nothing to do says NOTHING TO DO; it doesn't use up
  *    an item, and an open item that finds nothing ends the run.
- * Each run starts with the `improve` skill, which holds the rules.
+ * Each run starts with the `improve` skill, which points to the rules in
+ * docs/autonomy/improve.md.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -148,13 +149,13 @@ function itemPrompt(item: QueueItem, config: ImproveConfig, done: string[]): str
   }
   return (
     `Item: Idea #${item.issue} (${item.title}). Its veto window (${config.vetoWindowDays} days) has passed without a veto. Re-read it and its comments, then build it in one PR through the Gates, ` +
-    `and mark it acted on as the skill says. If it no longer makes sense, say why on the issue and end with ${NOTHING_TO_DO}.${doneSoFar(done)}`
+    `and mark it acted on as the rules say. If it no longer makes sense, say why on the issue and end with ${NOTHING_TO_DO}.${doneSoFar(done)}`
   );
 }
 
 function openPrompt({ seo, done, ideasLeft, designChangesLeft, itemsLeft }: { seo: string; done: string[]; ideasLeft: number; designChangesLeft: number; itemsLeft: number }): string {
   return (
-    `Item: choose the most valuable work yourself, in the skill's order: dependency updates, then coverage, refactors and technical SEO, then a Design change or new Ideas. One PR (or, for Ideas, the Idea issues) for this item; ${itemsLeft} item(s) are left in this run. ` +
+    `Item: choose the most valuable work yourself, in the rules' order: dependency updates, then coverage, refactors and technical SEO, then a Design change or new Ideas. One PR (or, for Ideas, the Idea issues) for this item; ${itemsLeft} item(s) are left in this run. ` +
     `This week you may still open ${ideasLeft} new Idea issue(s) and ${designChangesLeft} Design change(s). If there is nothing worth doing, end with ${NOTHING_TO_DO}.${doneSoFar(done)}\n\n` +
     `This week's SEO pass:\n\n${seo}`
   );

@@ -346,9 +346,11 @@ test("the open item is told the week's remaining Idea and Design change allowanc
   assert.match(s.prompts().at(-1)!, /you may still open 1 new Idea issue\(s\) and 0 Design change\(s\)/);
 });
 
-test("the skill encodes the queue order, the caps, the Idea template and the markers the script reads", () => {
-  const skill = readFileSync(join(ROOT, ".claude/skills/improve/SKILL.md"), "utf8");
-  assert.match(skill, /^---\nname: improve\n/);
+test("the Improve rules doc encodes the queue order, the caps, the Idea template and the markers the script reads; the skill points to it", () => {
+  const stub = readFileSync(join(ROOT, ".claude/skills/improve/SKILL.md"), "utf8");
+  assert.match(stub, /^---\nname: improve\n/);
+  assert.ok(stub.includes("docs/autonomy/improve.md"), "the skill points to the rules doc");
+  const skill = readFileSync(join(ROOT, "docs/autonomy/improve.md"), "utf8");
   const order = ["**Requests**", "**Ideas whose veto window has passed**", "**Dependency updates**", "**Coverage, refactors and technical SEO**", "**Design changes and new Ideas**"].map((s) => skill.indexOf(s));
   assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])), `queue order: ${order}`);
   assert.match(skill, new RegExp(`at most \\*\\*${CONFIG.designChangesPerWeek} Design change\\*\\* a week`));

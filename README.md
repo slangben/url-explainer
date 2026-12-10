@@ -71,7 +71,7 @@ Its caps are in `autonomy/runner.json`; set `usageGate` to `false` if Claude sto
 - Search Console queries and pages with many impressions but a low CTR;
 - the sitemaps, and URL Inspection of each URL in `sitemap.xml`.
 
-Then it starts up to 5 item runs, one Claude run each, with the `improve` skill:
+Then it starts up to 5 item runs, one Claude run each, with the `improve` skill, which points to the rules in `docs/autonomy/improve.md`:
 
 1. the owner's Requests;
 2. Ideas whose veto window (6 days) has passed without the `autonomy:vetoed` label or a close, best score first;
@@ -90,7 +90,7 @@ A run with nothing to do says so and doesn't use up an item. Its settings are in
 - vetoes: vetoed or closed Ideas, and the system's PRs closed without merging, with the owner's comments as reasons;
 - the owner's comments.
 
-It saves them as `~/.local/state/autonomy/retro/<date>.md`, then starts one Claude run with the plugin skill `/mattpocock-skills:retro` and those inputs. The project skill `retro-run` holds the rules: one PR per instruction change, each citing its evidence, removing as well as adding, CLAUDE.md under about 200 lines. A week with nothing to change ends with `NOTHING TO CHANGE`.
+It saves them as `~/.local/state/autonomy/retro/<date>.md`, then starts one Claude run with the plugin skill `/mattpocock-skills:retro` and those inputs. The rules are in `docs/autonomy/retro.md`: one PR per instruction change, each citing its evidence, removing as well as adding, CLAUDE.md under about 200 lines. A week with nothing to change ends with `NOTHING TO CHANGE`.
 
 ### Signal poller
 
