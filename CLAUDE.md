@@ -9,6 +9,7 @@ Use the words in `GLOSSARY.md` (Share link, Gate, Ask, Design change, …), and 
 ## Working in this repo
 
 - Node 24 (`nvm use`), Yarn via corepack.
+- Keep Next.js on its latest stable version (the owner's wish): its upgrade comes first among dependency updates.
 - `yarn gates` runs every Gate in order: lint (zero warnings), typecheck, build, e2e under coverage, machinery tests. Arguments go to Playwright (`yarn gates e2e/editor.spec.ts`); only a run with no arguments checks the Required flows and the test count.
 - `yarn machinery` runs just the machinery tests.
 - Test through the highest seam, never internals:
