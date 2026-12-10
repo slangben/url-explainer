@@ -1,0 +1,12 @@
+# Sunday at 03:05, five minutes after the Improve run's timer, so the Improve
+# run has started and the service's After= holds the Retro run until it ends.
+# A run missed while the server was off runs at boot, after the Improve run.
+[Unit]
+Description=URL Explainer Retro run, Sundays straight after the Improve run
+
+[Timer]
+OnCalendar=Sun *-*-* 03:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

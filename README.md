@@ -79,6 +79,19 @@ Then it starts up to 5 item runs, one Claude run each, with the `improve` skill:
 
 A run with nothing to do says so and doesn't use up an item. Its settings are in `autonomy/improve.json`.
 
+### Retro run
+
+`machinery/retro.ts` runs on Sundays straight after the Improve run. It gathers the week's inputs:
+
+- the run log;
+- rollbacks;
+- first-attempt Gate failures (the first Gate run of each run that failed, from the run transcripts);
+- `autonomy:stuck` issues;
+- vetoes: vetoed or closed Ideas, and the system's PRs closed without merging, with the owner's comments as reasons;
+- the owner's comments.
+
+It saves them as `~/.local/state/autonomy/retro/<date>.md`, then starts one Claude run with the plugin skill `/mattpocock-skills:retro` and those inputs. The project skill `retro-run` holds the rules: one PR per instruction change, each citing its evidence, removing as well as adding, CLAUDE.md under about 200 lines. A week with nothing to change ends with `NOTHING TO CHANGE`.
+
 ### Signal poller
 
 `machinery/poller.ts` runs every 12 hours and spends Claude usage only when there is work. It collects Failure signals: production broken and failed builds (from the deploy watcher), Sentry issues (ranked higher if first seen in the release in production), the Gates on `main` (skipped if the Gate runner already verified that commit), and Dependabot alerts. It also collects owner follow-ups: open Asks and Ideas where the owner commented last, and Requests (unmarked owner issues opened since `requestsSince`). It ranks them and starts one Fix run each, at most 2 per poll and 4 a day ("production broken" goes regardless). A signal seen failing again after 3 Fix runs is parked with an `autonomy:stuck` issue; it comes back after a week, or when related code changes on `main`, and its issue is closed when it clears. It also creates the `autonomy:*` labels. Its settings are in `autonomy/poller.json`, its state in `~/.local/state/autonomy/poller-state.json`.
