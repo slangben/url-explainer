@@ -1,7 +1,7 @@
 {
   "tokenExpiry": {
-    "setup-token": null,
-    "netlify": null
+    "setup-token": "2027-12-10",
+    "netlify": "2027-03-05"
   },
   "renewalAskDays": 30
 }

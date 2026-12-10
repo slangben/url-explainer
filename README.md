@@ -79,6 +79,10 @@ Then it starts up to 5 item runs, one Claude run each, with the `improve` skill,
 
 A run with nothing to do says so and doesn't use up an item. Its settings are in `autonomy/improve.json`.
 
+### Owner setup
+
+`scripts/owner-setup.sh` walks the owner through the steps only they can take (#43): the one-year setup-token, the Search Console service account, the PageSpeed Insights key, the token expiry dates, and Netlify's and Sentry's alert emails. It opens each page, says what to click, writes the values to `~/.config/autonomy/env`, and checks each one against its API. Run it again to renew a token.
+
 ### Weekly report
 
 `machinery/report.ts` runs on Mondays at 07:00 and covers the ISO week that just ended. It gathers, from GoatCounter, Search Console, Sentry, Netlify, the run log and GitHub:
