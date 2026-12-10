@@ -240,9 +240,15 @@ stage "Claude: the one-year setup-token"
 say "The Autonomy runs sign in to Claude with a long-lived token from your subscription."
 step "In another terminal on this server, run:  claude setup-token"
 step "Sign in when it asks, then copy the token it prints (it starts sk-ant-oat)."
+PREVIOUS_TOKEN="$(_existing CLAUDE_CODE_OAUTH_TOKEN || true)"
 ask_secret CLAUDE_CODE_OAUTH_TOKEN "Paste the setup-token:"
 write_env CLAUDE_CODE_OAUTH_TOKEN "$CLAUDE_CODE_OAUTH_TOKEN"
-set_expiry "setup-token" "$(date -d '+1 year' +%F)"
+# A new token lasts a year from today; a kept one keeps its date.
+if [[ "$CLAUDE_CODE_OAUTH_TOKEN" != "$PREVIOUS_TOKEN" ]] || ! node -e 'process.exit(require(process.argv[1]).tokenExpiry["setup-token"] ? 0 : 1)' "$ROOT/autonomy/report.json"; then
+  set_expiry "setup-token" "$(date -d '+1 year' +%F)"
+else
+  note "Kept the saved token, so its expiry date stays as it is."
+fi
 say "Checking the token with a one-line Haiku run (and whether it reports usage):"
 setup_token_works() {
   local out; out=$(cd "$(mktemp -d)" && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_CODE_OAUTH_TOKEN" \
