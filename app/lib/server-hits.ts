@@ -14,12 +14,16 @@ import type { AnalyticsPath } from "./analytics";
  *   local fake);
  * - GOATCOUNTER_COUNT_TOKEN: an API key that may only count.
  *
+ * A 404 is sent once more: GoatCounter can answer it to a valid API key's first
+ * request in 24 hours, while checking the key and so before counting the Hit
+ * (https://github.com/arp242/goatcounter/issues/925).
+ *
  * Call it after responding (Next's after()). It never throws: a failure,
  * missing configuration included, is reported to Sentry.
  */
 export async function countHit(path: AnalyticsPath): Promise<void> {
-  try {
-    const response = await fetch(new URL("/api/v0/count", process.env.GOATCOUNTER_URL), {
+  const send = () =>
+    fetch(new URL("/api/v0/count", process.env.GOATCOUNTER_URL), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -30,6 +34,9 @@ export async function countHit(path: AnalyticsPath): Promise<void> {
         hits: [{ path, title: path, session: crypto.randomUUID() }],
       }),
     });
+  try {
+    let response = await send();
+    if (response.status === 404) response = await send();
     if (!response.ok) throw new Error(`GoatCounter's count API answered ${response.status}`);
   } catch (error) {
     Sentry.captureException(error);

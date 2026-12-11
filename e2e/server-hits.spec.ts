@@ -98,6 +98,20 @@ test("the browser sends no pageview on a share page, only clicks", async ({ page
   await expect.poll(() => beacons.map((b) => b.path)).toEqual([ANALYTICS_EVENTS.sharedUrlCopiedAsMarkdown]);
 });
 
+test("a Hit that GoatCounter answers 404 is sent once more", async ({ page, request }) => {
+  await request.put(`${FAKE}/not-found/1`);
+  await page.goto(`/s/${LINKS.legacy}`);
+  const received = await waitForCountRequests(request, 2);
+  expect(received.map((r) => r.body.hits.map((h) => h.path))).toEqual([["/s/:legacy"], ["/s/:legacy"]]);
+});
+
+test("a Hit that GoatCounter keeps answering 404 is sent only twice", async ({ page, request }) => {
+  await request.put(`${FAKE}/not-found/5`);
+  const response = await page.goto(`/s/${LINKS.legacy}`);
+  expect(response?.status()).toBe(200);
+  expect(await waitForCountRequests(request, 2)).toHaveLength(2);
+});
+
 test("a failing GoatCounter doesn't affect the response", async ({ page, request }) => {
   await request.put(`${FAKE}/failing`);
   const response = await page.goto(`/s/${LINKS.legacy}`);
