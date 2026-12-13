@@ -7,12 +7,17 @@ import type { NextConfig } from "next";
 const coverageBuild = process.env.E2E_COVERAGE === "1";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // The stylesheet (~8 KB gzipped) goes into the HTML instead of a
+    // render-blocking request (Lighthouse, SEO pass 2026-12-13: est. 140 ms).
+    inlineCss: true,
+    // Unminified: the minifier inlines and merges functions, which then map
+    // back to no source function and count as never run.
+    ...(coverageBuild && { serverSourceMaps: true, turbopackMinify: false }),
+  },
   ...(coverageBuild && {
     distDir: ".next-coverage",
     productionBrowserSourceMaps: true,
-    // Unminified: the minifier inlines and merges functions, which then map
-    // back to no source function and count as never run.
-    experimental: { serverSourceMaps: true, turbopackMinify: false },
     turbopack: { root: __dirname },
     // The typecheck Gate has already run.
     typescript: { ignoreBuildErrors: true },
