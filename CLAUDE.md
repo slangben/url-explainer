@@ -37,11 +37,11 @@ Changes merge without human review when every Gate passes. The exception: **a ch
 These rules apply when you run as the Autonomy system (started by the runner, which sets `AUTONOMY_RUN=1`). The guard hooks in `.claude/settings.json` enforce them only then.
 
 - **Guard hooks.** If a hook denies a call, don't look for another way to do the same thing. Open an Ask instead (below), and carry on with work that doesn't need it.
-  - Gate-guard: edits that weaken a Gate. Edit Gate definition files with the Edit tool, adding lines only; shell commands that mention them and could write are denied.
+  - Gate-guard: edits that weaken a Gate. Edit Gate definition files with the Edit tool, adding lines only; shell commands that mention a guarded file and could write (including a `>` redirect) are denied.
   - Merge-guard: `gh pr merge` while merging is off (`autonomy/merging` on `origin/main`), during a deploy watch, without a Gate runner pass on the PR's current head, or for a PR that weakens a Gate.
   - Label-guard: `autonomy:vetoed` is the owner's; never set or remove it.
   - Branch-guard: work only on branches named `autonomy/<loop>-<slug>` and their PRs. Never push to `main` or to the owner's branches, and never change the owner's PRs.
-- **Before merging:** with the PR's head checked out and a clean tree, run `scripts/gates.sh` with no arguments. A passing full run records the commit as verified. If `main` moved, rebase, push, and run it again.
+- **Before merging:** with the PR's head checked out and a clean tree, run `yarn gates` with no arguments. Call it by that name, also when you send its output to a log: the Gate-guard denies a command that names `gates.sh` and writes to a file. A passing full run records the commit as verified. If `main` moved, rebase, push, and run it again.
 - **Fix runs** come from the signal poller, one signal or owner follow-up each, with the evidence in the prompt. Clear that and nothing else. A signal still failing after 3 Fix runs is parked with an `autonomy:stuck` issue.
 - **Improve runs** do one item each, by the rules in `docs/autonomy/improve.md`: the queue order, the weekly caps and the Idea template.
 - **Retro runs** review the week's runs and change these instructions, by the rules in `docs/autonomy/retro.md`.
