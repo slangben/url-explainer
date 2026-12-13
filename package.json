@@ -16,7 +16,7 @@
     "gates": "scripts/gates.sh"
   },
   "dependencies": {
-    "@sentry/nextjs": "^10",
+    "@sentry/nextjs": "^11",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "next": "16.5.1",

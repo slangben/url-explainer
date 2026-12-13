@@ -18,7 +18,6 @@ Sentry.init({
   ],
 
   tracesSampleRate: 1,
-  enableLogs: true,
 
   // Replay is recorded only for sessions with an error, never otherwise.
   replaysSessionSampleRate: 0,
