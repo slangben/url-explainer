@@ -12,7 +12,6 @@ Sentry.init({
   enabled: process.env.SENTRY_ENABLED !== "false",
 
   tracesSampleRate: 1,
-  enableLogs: true,
 
   ...sentryPrivacyOptions,
 });

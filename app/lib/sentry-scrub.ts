@@ -1,6 +1,8 @@
 // Share links carry the shared URL inside their path (/s/<data>), and shared
 // URLs may contain private tokens. Nothing sent to Sentry may contain them, so
-// every event, transaction, log and replay event is scrubbed before sending.
+// every event, span, log and replay event is scrubbed before sending.
+
+import type { ExhaustiveDataCollection } from "@sentry/core";
 
 // A share path at the start of a string, after whitespace or a quote, or right
 // after a URL's host: "/s/<data>" → "/s/[data]". Already-scrubbed paths and
@@ -39,14 +41,36 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * What the SDK may collect: as little as it allows. Every key is spelled out
+ * (ExhaustiveDataCollection), so an SDK update that adds a category fails the
+ * typecheck until someone decides on it; an omitted key would default to on.
+ */
+const dataCollection = {
+  // No user data; Sentry won't infer the IP address or user agent either.
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  // Query strings may hold tokens.
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
+
+/**
  * Options shared by every Sentry.init: no personal data, and no share data.
  * Spread into each runtime's config.
  */
 export const sentryPrivacyOptions = {
-  // No IP addresses, cookies or user data; Sentry won't infer the IP either.
-  sendDefaultPii: false,
+  dataCollection,
   beforeSend: scrubbed,
-  beforeSendTransaction: scrubbed,
+  // Spans are streamed (no transactions since SDK 11); this sees each one.
+  beforeSendSpan: scrubbed,
   beforeSendLog: scrubbed,
   beforeBreadcrumb: scrubbed,
 };

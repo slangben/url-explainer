@@ -13,8 +13,8 @@ test("the Sentry demo routes are gone", async ({ request }) => {
 
 test("no session replay is recorded without an error", async ({ page, sentry }) => {
   await page.goto(`/s/${legacy}`);
-  // The pageload transaction is sent once the page goes idle.
-  await expect.poll(() => itemTypes(sentry), { timeout: 15_000 }).toContain("transaction");
+  // The pageload span is streamed once the page goes idle.
+  await expect.poll(() => itemTypes(sentry), { timeout: 15_000 }).toContain("span");
   await page.waitForTimeout(1_000);
   expect(itemTypes(sentry)).not.toContain("replay_event");
   expect(itemTypes(sentry)).not.toContain("replay_recording");
@@ -41,8 +41,10 @@ test("an error on a share page reaches Sentry without personal data or share dat
 
   // The error's session replay is uploaded a few seconds later.
   await expect.poll(() => itemTypes(sentry), { timeout: 20_000 }).toContain("replay_event");
+  // And the pageload span, which carries the page's URL in its attributes.
+  await expect.poll(() => itemTypes(sentry), { timeout: 15_000 }).toContain("span");
 
-  // Nothing sent to Sentry (errors, transactions, breadcrumbs, replay events) carries the shared URL.
+  // Nothing sent to Sentry (errors, spans, breadcrumbs, replay events) carries the shared URL.
   for (const envelope of sentry) {
     expect(envelope.raw).not.toContain(legacy);
     expect(envelope.raw).not.toContain("s3cr3t");
