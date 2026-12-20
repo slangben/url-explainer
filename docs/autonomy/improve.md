@@ -16,7 +16,11 @@ If there is nothing worth doing, change nothing, and make your final message `NO
    - at most **1 Design change** a week;
    - at most **3 new Ideas** a week.
 
-For an open item, take the first category in this order that has work worth doing.
+For an open item, take the first category in this order that has work worth doing. Before that, finish any `autonomy/` PR an earlier item left open and ready: rebase it, run the Gates, merge it. That PR is this item.
+
+## Waiting for the deploy watch
+
+Every merge starts a deploy watch that holds the Merge-guard for about 30–35 minutes (the Netlify deploy, smoke checks, then 15 minutes of Sentry). So the item after a merge usually finds it held. This is normal, not a stuck watcher. Push, open the PR and run the Gates first, then retry `gh pr merge` with `sleep 600` between attempts. The runner stops a run at 45 minutes. If the watch still holds about 35 minutes into your run, leave the PR open and say in your final message that it is ready; the next item merges it.
 
 ## Design changes
 
