@@ -42,6 +42,8 @@ These rules apply when you run as the Autonomy system (started by the runner, wh
   - Label-guard: `autonomy:vetoed` is the owner's; never set or remove it.
   - Branch-guard: work only on branches named `autonomy/<loop>-<slug>` and their PRs. Never push to `main` or to the owner's branches, and never change the owner's PRs.
 - **Before merging:** with the PR's head checked out and a clean tree, run `yarn gates` with no arguments. Call it by that name, in a command of its own: the Gate-guard denies any command that names `gates.sh` and contains a `>`, whether a log redirect or the `<…>` of a commit trailer. A passing full run records the commit as verified. If `main` moved, rebase, push, and run it again.
+- **Merge** with `gh pr merge <n> --squash --delete-branch --repo slangben/url-explainer`. Without `--repo`, gh merges and then fails switching to `main`, which the owner's worktree holds, so the remote branch isn't deleted.
+- **`gh pr edit` fails** on the runner's gh 2.45 (a Projects (classic) error). Add a label with `gh api -X POST repos/slangben/url-explainer/issues/<n>/labels -f 'labels[]=<label>'`. To update a PR description, post a 🤖 PR comment.
 - **Fix runs** come from the signal poller, one signal or owner follow-up each, with the evidence in the prompt. Clear that and nothing else. A signal still failing after 3 Fix runs is parked with an `autonomy:stuck` issue.
 - **Improve runs** do one item each, by the rules in `docs/autonomy/improve.md`: the queue order, the weekly caps and the Idea template.
 - **Retro runs** review the week's runs and change these instructions, by the rules in `docs/autonomy/retro.md`.
