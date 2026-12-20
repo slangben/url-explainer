@@ -19,7 +19,7 @@
     "@sentry/nextjs": "^11",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -30,7 +30,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "monocart-coverage-reports": "3.3.1",
     "tailwindcss": "^4",
     "typescript": "^5"
